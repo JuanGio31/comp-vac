@@ -1,0 +1,75 @@
+lexer grammar ZetarianoLexer;
+
+// keywords
+PUBLIC          : 'public' ;
+PRIVATE         : 'private' ;
+PROTECTED       : 'protected' ;
+CLASS           : 'class' ;
+NEW             : 'new' ;
+RETURN          : 'return' ;
+VOID            : 'void' ;
+NULL            : 'null' ;
+INT             : 'int' ;
+DOUBLE          : 'double' ;
+CHAR            : 'char' ;
+BOOLEAN         : 'boolean' ;
+STRING          : 'String' ;
+TRUE            : 'true' ;
+FALSE           : 'false' ;
+IF              : 'if' ;
+ELSE            : 'else' ;
+SWITCH          : 'switch' ;
+CASE            : 'case' ;
+DEFAULT         : 'default' ;
+FOR             : 'for' ;
+WHILE           : 'while' ;
+DO              : 'do' ;
+BREAK           : 'break' ;
+CONTINUE        : 'continue' ;
+PRINTLN         : 'println' ;
+PRINT           : 'print' ;
+READLN          : 'readln' ;
+
+// symbos
+LLAVE_IZQ       : '{' ;
+LLAVE_DER       : '}' ;
+PAR_IZQ         : '(' ;
+PAR_DER         : ')' ;
+COR_IZQ         : '[' ;
+COR_DER         : ']' ;
+PUNTO_COMA      : ';' ;
+COMA            : ',' ;
+PUNTO           : '.' ;
+INTERROGACION   : '?' ;
+DOS_PUNTOS      : ':' ;
+INC             : '++' ;
+DEC             : '--' ;
+MAS_IGUAL       : '+=' ;
+MENOS_IGUAL     : '-=' ;
+MULT_IGUAL      : '*=' ;
+DIV_IGUAL       : '/=' ;
+IGUAL           : '==' ;
+DIFERENTE       : '!=' ;
+MENOR_IGUAL     : '<=' ;
+MAYOR_IGUAL     : '>=' ;
+MENOR           : '<' ;
+MAYOR           : '>' ;
+AND             : '&&' ;
+OR              : '||' ;
+NOT             : '!' ;
+ASIGNACION      : '=' ;
+MAS             : '+' ;
+MENOS           : '-' ;
+MULT            : '*' ;
+DIV             : '/' ;
+MOD             : '%' ;
+//lit
+DOUBLE_LIT      : [0-9]+ '.' [0-9]+ ;
+INT_LIT         : [0-9]+ ;
+STRING_LIT      : '"' (~["\\\r\n] | '\\' .)* '"' ;
+CHAR_LIT        : '\'' (~['\\\r\n] | '\\' .) '\'' ;
+ID              : [a-zA-Z_][a-zA-Z0-9_]* ;
+//ws y comentarios
+COMENTARIO_LINEA  : '//' ~[\r\n]* -> skip ;
+COMENTARIO_BLOQUE : '/*' .*? '*/' -> skip ;
+WS                : [ \t\r\n]+ -> skip ;
