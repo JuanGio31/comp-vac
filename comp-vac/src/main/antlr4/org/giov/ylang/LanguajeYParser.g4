@@ -4,7 +4,7 @@ options {
 	tokenVocab = LanguajeYLexer;
 }
 
-programa: NEWLINE* seccionEstructuras? NEWLINE* seccionFunciones EOF;
+programa: NEWLINE* (seccionEstructuras (NEWLINE* seccionFunciones)? | seccionFunciones) EOF;
 
 //estructuras
 seccionEstructuras: SEC_ESTRUCTURAS NEWLINE+ defEstructura+;
@@ -14,13 +14,11 @@ seccionFunciones: SEC_FUNCIONES NEWLINE+ defFuncion+;
 defEstructura:
 	ESTRUCTURA ID COLON NEWLINE INDENT miembroEstructura+ DEDENT;
 
-miembroEstructura: tipoBase ID dimensionesConstantes? NEWLINE;
-
-dimensionesConstantes: (LBRACKET INT RBRACKET)+;
+miembroEstructura: tipoBase ID dimensionesExpr? NEWLINE;
 
 // funciones
 defFuncion:
-	DEFINIR FUNCION ID LPAREN listaParametros? RPAREN (
+	DEFINIR ID LPAREN listaParametros? RPAREN (
 		ARROW tipoRetorno
 	)? COLON bloque;
 

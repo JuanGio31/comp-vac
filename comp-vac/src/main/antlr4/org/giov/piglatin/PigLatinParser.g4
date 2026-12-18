@@ -45,7 +45,7 @@ decl
     ;
 
 varDecl
-    : ESTO ID COLON (type inicializador? | nuevoObjeto)
+    : ESTO ID COLON (type inicializador? | nuevoObjeto (COLON type)? | NULL COLON type)
     ;
 
 arrDecl
@@ -178,6 +178,7 @@ expr
     | CHAR                                          # litteraLiteral
     | VERUM                                         # verum
     | FALSUS                                        # falsus
+    | NULL                                          # nullLiteral
     ;
 
 nuevoObjeto

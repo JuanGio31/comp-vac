@@ -1,9 +1,17 @@
 package org.giov.builder;
 
 import org.antlr.v4.runtime.ParserRuleContext;
-import org.giov.ast.Nodo;
-import org.giov.ast.NodoExpr;
+import org.giov.ast.NodoAST;
+import org.giov.ast.NodoExpresion;
+import org.giov.ast.NodoProyecto;
 import org.giov.ast.NodoSentencia;
+import org.giov.ast.nodos.declaraciones.*;
+import org.giov.ast.nodos.control.*;
+import org.giov.ast.nodos.sentencias.*;
+import org.giov.ast.nodos.expresiones.*;
+import org.giov.sym.ModificadorAcceso;
+import org.giov.utils.Lenguaje;
+import org.giov.utils.Normalizar;
 import org.giov.utils.Posicion;
 import org.giov.zetariano.ZetarianoParser;
 import org.giov.zetariano.ZetarianoParserBaseVisitor;
@@ -12,94 +20,124 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class ZetarianoASTBuilder extends ZetarianoParserBaseVisitor<Nodo> {
-    private Posicion pos(ParserRuleContext ctx) {
-        return new Posicion(ctx.getStart().getLine(), ctx.getStart().getCharPositionInLine());
+import static org.giov.builder.AstBuilderUtils.*;
+
+public class ZetarianoASTBuilder extends ZetarianoParserBaseVisitor<NodoAST> {
+    private final NodoProyecto raizUnica;
+    private final String archivo;
+
+    public ZetarianoASTBuilder(NodoProyecto raizUnica) {
+        this(raizUnica, null);
+    }
+
+    public ZetarianoASTBuilder(NodoProyecto raizUnica, String archivo) {
+        this.raizUnica = raizUnica;
+        this.archivo = archivo;
+    }
+
+    private Posicion posDe(ParserRuleContext ctx) {
+        return pos(ctx, archivo, Lenguaje.ZETARIANO);
     }
 
     @Override
-    public Nodo visitPrograma(ZetarianoParser.ProgramaContext ctx) {
-        NodoSentencia.EstructuraOClase clase = (NodoSentencia.EstructuraOClase) visit(ctx.definicionClase());
-        return new Nodo.Programa(pos(ctx), "Z", List.of(), List.of(clase), List.of(), List.of());
+    public NodoAST visitPrograma(ZetarianoParser.ProgramaContext ctx) {
+        NodoEstructuraOClase clase = (NodoEstructuraOClase) visit(ctx.definicionClase());
+        raizUnica.getTipos().add(clase);
+        return raizUnica;
     }
 
     @Override
-    public Nodo visitDefinicionClase(ZetarianoParser.DefinicionClaseContext ctx) {
-        String nombreClase = ctx.ID().getText();
-        List<NodoSentencia.DeclaracionVar> atributos = new ArrayList<>();
-        List<Nodo.Funcion> constructores = new ArrayList<>();
-        List<Nodo.Funcion> metodos = new ArrayList<>();
+    public NodoAST visitDefinicionClase(ZetarianoParser.DefinicionClaseContext ctx) {
+        String nombreClase = ctx.ID(0).getText();
+        String nombreSuperClase = ctx.ID().size() > 1 ? ctx.ID(1).getText() : null;
+        List<NodoDeclaracionVar> atributos = new ArrayList<>();
+        List<NodoFuncion> constructores = new ArrayList<>();
+        List<NodoFuncion> metodos = new ArrayList<>();
 
         for (var miembro : ctx.miembroClase()) {
             if (miembro.declaracionAtributo() != null) {
-                atributos.add((NodoSentencia.DeclaracionVar)
-                        visit(miembro.declaracionAtributo().declaracionVariable()));
+                ZetarianoParser.DeclaracionAtributoContext atributoCtx = miembro.declaracionAtributo();
+                NodoDeclaracionVar atributo = (NodoDeclaracionVar) visit(atributoCtx.declaracionVariable());
+                ModificadorAcceso modificador = ModificadorAcceso.desdeTexto(
+                        atributoCtx.modificadorAcceso() == null
+                                ? null : atributoCtx.modificadorAcceso().getText());
+                atributos.add(atributo.conModificadorAcceso(modificador));
             } else if (miembro.declaracionConstructor() != null) {
-                constructores.add((Nodo.Funcion) visit(miembro.declaracionConstructor()));
+                constructores.add((NodoFuncion) visit(miembro.declaracionConstructor()));
             } else if (miembro.declaracionMetodo() != null) {
-                metodos.add((Nodo.Funcion) visit(miembro.declaracionMetodo()));
+                metodos.add((NodoFuncion) visit(miembro.declaracionMetodo()));
             }
         }
-        return new NodoSentencia.EstructuraOClase(
-                pos(ctx), nombreClase, true, atributos, constructores, metodos);
+        return new NodoEstructuraOClase(
+                posDe(ctx), nombreClase, true, nombreSuperClase, atributos, constructores, metodos);
     }
 
     @Override
-    public Nodo visitDeclaracionConstructor(ZetarianoParser.DeclaracionConstructorContext ctx) {
-        return new Nodo.Funcion(
-                pos(ctx), ctx.ID().getText(), ctx.ID().getText(),
-                construirParams(ctx.listaParametros()), construirBloque(ctx.bloque())
+    public NodoAST visitDeclaracionConstructor(ZetarianoParser.DeclaracionConstructorContext ctx) {
+        return new NodoFuncion(
+                posDe(ctx), ctx.ID().getText(), ctx.ID().getText(),
+                construirParams(ctx.listaParametros()), construirBloque(ctx.bloque()),
+                modificadorAcceso(ctx.modificadorAcceso())
         );
     }
 
     @Override
-    public Nodo visitDeclaracionMetodo(ZetarianoParser.DeclaracionMetodoContext ctx) {
-        String ret = normalizarTipo(ctx.tipoRetorno().getText());
-        return new Nodo.Funcion(
-                pos(ctx), ctx.ID().getText(), ret,
-                construirParams(ctx.listaParametros()), construirBloque(ctx.bloque())
+    public NodoAST visitDeclaracionMetodo(ZetarianoParser.DeclaracionMetodoContext ctx) {
+        String ret = Normalizar.tipo(ctx.tipoRetorno().getText());
+        return new NodoFuncion(
+                posDe(ctx), ctx.ID().getText(), ret,
+                construirParams(ctx.listaParametros()), construirBloque(ctx.bloque()),
+                modificadorAcceso(ctx.modificadorAcceso()), ctx.anotacionOverride() != null
         );
     }
 
+    private ModificadorAcceso modificadorAcceso(ZetarianoParser.ModificadorAccesoContext ctx) {
+        return ModificadorAcceso.desdeTexto(ctx == null ? null : ctx.getText());
+    }
+
     @Override
-    public Nodo visitDeclaracionVariable(ZetarianoParser.DeclaracionVariableContext ctx) {
-        String tipoBase = normalizarTipo(ctx.tipo().tipoBase().getText());
+    public NodoAST visitDeclaracionVariable(ZetarianoParser.DeclaracionVariableContext ctx) {
+        String tipoBase = Normalizar.tipo(ctx.tipo().tipoBase().getText());
         int dimsArreglo = ctx.tipo().COR_IZQ().size();
-        List<NodoExpr> dims = Collections.nCopies(dimsArreglo, null);
+        List<NodoExpresion> dims = Collections.nCopies(dimsArreglo, null);
 
         var decl = ctx.declaradorVar(0);
-        NodoExpr init = decl.inicializador() != null ? (NodoExpr) visit(decl.inicializador()) : null;
-        return new NodoSentencia.DeclaracionVar(pos(ctx), tipoBase, decl.ID().getText(), dims, init);
+        NodoExpresion init = decl.inicializador() != null ? (NodoExpresion) visit(decl.inicializador()) : null;
+        return new NodoDeclaracionVar(posDe(ctx), tipoBase, decl.ID().getText(), dims, init);
     }
 
     @Override
-    public Nodo visitInicializadorArreglo(ZetarianoParser.InicializadorArregloContext ctx) {
-        List<NodoExpr> items = ctx.inicializador().stream().map(i -> (NodoExpr) visit(i)).toList();
-        return new NodoExpr.InitArreglo(pos(ctx), items);
+    public NodoAST visitInicializadorArreglo(ZetarianoParser.InicializadorArregloContext ctx) {
+        List<NodoExpresion> items = ctx.inicializador().stream().map(i -> (NodoExpresion) visit(i)).toList();
+        return new NodoInitArreglo(posDe(ctx), items);
     }
 
     @Override
-    public Nodo visitAsignacion(ZetarianoParser.AsignacionContext ctx) {
-        return new NodoSentencia.Asignacion(
-                pos(ctx),
-                (NodoExpr) visit(ctx.destinoAsignacion()),
+    public NodoAST visitAsignacion(ZetarianoParser.AsignacionContext ctx) {
+        return new NodoAsignacion(
+                posDe(ctx),
+                (NodoExpresion) visit(ctx.destinoAsignacion()),
                 ctx.operadorAsignacion().getText(),
-                (NodoExpr) visit(ctx.expresion())
+                (NodoExpresion) visit(ctx.expresion())
         );
     }
 
     @Override
-    public Nodo visitDestinoAsignacion(ZetarianoParser.DestinoAsignacionContext ctx) {
-        Posicion p = pos(ctx);
-        NodoExpr.Acceso actual = new NodoExpr.Acceso(p, null, ctx.ID(0).getText(), null, null);
-        int idIdx = 1, exprIdx = 0;
+    public NodoAST visitDestinoAsignacion(ZetarianoParser.DestinoAsignacionContext ctx) {
+        Posicion p = posDe(ctx);
+        boolean esThis = ctx.THIS() != null;
+        NodoExpresion actual = esThis
+                ? new NodoThis(p)
+                : miembro(p, null, ctx.ID(0).getText());
+        int idIdx = esThis ? 0 : 1, exprIdx = 0;
         for (int i = 1; i < ctx.getChildCount(); i++) {
             String tok = ctx.getChild(i).getText();
             if (tok.equals("[")) {
-                actual = new NodoExpr.Acceso(p, actual, null, List.of((NodoExpr) visit(ctx.expresion(exprIdx++))), null);
+                actual = new NodoAcceso(p, actual, null,
+                        List.of(expresion(ctx.expresion(exprIdx++), this)), null);
                 i += 2;
             } else if (tok.equals(".")) {
-                actual = new NodoExpr.Acceso(p, actual, ctx.ID(idIdx++).getText(), null, null);
+                actual = new NodoAcceso(p, actual, ctx.ID(idIdx++).getText(), null, null);
                 i += 1;
             }
         }
@@ -107,204 +145,266 @@ public class ZetarianoASTBuilder extends ZetarianoParserBaseVisitor<Nodo> {
     }
 
     @Override
-    public Nodo visitAccesoObjeto(ZetarianoParser.AccesoObjetoContext ctx) {
-        Posicion p = pos(ctx);
-        NodoExpr.Acceso actual = new NodoExpr.Acceso(p, null, ctx.ID().getText(), null, null);
+    public NodoAST visitAccesoObjeto(ZetarianoParser.AccesoObjetoContext ctx) {
+        Posicion p = posDe(ctx);
+        NodoExpresion actual = ctx.THIS() != null
+                ? new NodoThis(p)
+                : miembro(p, null, ctx.ID().getText());
         for (var suf : ctx.sufijoAcceso()) {
             if (suf.COR_IZQ() != null) {
-                actual = new NodoExpr.Acceso(p, actual, null, List.of((NodoExpr) visit(suf.expresion())), null);
+                actual = new NodoAcceso(p, actual, null,
+                        List.of(expresion(suf.expresion(), this)), null);
             } else if (suf.PAR_IZQ() != null) {
-                List<NodoExpr> args = suf.listaArgumentos() != null
-                        ? suf.listaArgumentos().expresion().stream().map(e -> (NodoExpr) visit(e)).toList()
+                List<NodoExpresion> args = suf.listaArgumentos() != null
+                        ? expresiones(suf.listaArgumentos().expresion(), this)
                         : List.of();
-                actual = new NodoExpr.Acceso(p, actual, null, null, args);
+                actual = new NodoAcceso(p, actual, null, null, args);
             } else if (suf.PUNTO() != null) {
-                actual = new NodoExpr.Acceso(p, actual, suf.ID().getText(), null, null);
+                actual = new NodoAcceso(p, actual, suf.ID().getText(), null, null);
             }
         }
         return actual;
     }
 
     @Override
-    public Nodo visitSentenciaIf(ZetarianoParser.SentenciaIfContext ctx) {
+    public NodoAST visitSentenciaIf(ZetarianoParser.SentenciaIfContext ctx) {
         List<NodoSentencia> ramaV = construirCuerpo(ctx.cuerpoControl(0));
         List<NodoSentencia> ramaF = ctx.ELSE() != null ? construirCuerpo(ctx.cuerpoControl(1)) : null;
-        return new NodoSentencia.Si(pos(ctx), (NodoExpr) visit(ctx.expresion()), ramaV, ramaF);
+        return new NodoSi(posDe(ctx), (NodoExpresion) visit(ctx.expresion()), ramaV, ramaF);
     }
 
     @Override
-    public Nodo visitSentenciaSwitch(ZetarianoParser.SentenciaSwitchContext ctx) {
-        List<NodoSentencia.Seleccion.RamaCaso> casos = ctx.casoSwitch().stream()
-                .map(c -> new NodoSentencia.Seleccion.RamaCaso(
-                        pos(c),
-                        (NodoExpr) visit(c.expresion()),
-                        c.sentencia().stream().map(s -> (NodoSentencia) visit(s)).toList()
+    public NodoAST visitSentenciaSwitch(ZetarianoParser.SentenciaSwitchContext ctx) {
+        List<NodoRamaCaso> casos = ctx.casoSwitch().stream()
+                .map(c -> new NodoRamaCaso(
+                        posDe(c),
+                        expresion(c.expresion(), this),
+                        sentencias(c.sentencia(), this)
                 )).toList();
         List<NodoSentencia> def = ctx.casoDefault() != null
-                ? ctx.casoDefault().sentencia().stream().map(s -> (NodoSentencia) visit(s)).toList()
+                ? sentencias(ctx.casoDefault().sentencia(), this)
                 : null;
-        return new NodoSentencia.Seleccion(pos(ctx), (NodoExpr) visit(ctx.expresion()), casos, def);
+        return new NodoSeleccion(posDe(ctx), (NodoExpresion) visit(ctx.expresion()), casos, def);
     }
 
     @Override
-    public Nodo visitSentenciaFor(ZetarianoParser.SentenciaForContext ctx) {
+    public NodoAST visitSentenciaFor(ZetarianoParser.SentenciaForContext ctx) {
         NodoSentencia init = null;
         if (ctx.initFor() != null) {
             init = ctx.initFor().declaracionVariable() != null
                     ? (NodoSentencia) visit(ctx.initFor().declaracionVariable())
                     : (NodoSentencia) visit(ctx.initFor().listaExpresionesFor().itemFor(0));
         }
-        NodoExpr cond = ctx.expresion() != null ? (NodoExpr) visit(ctx.expresion()) : null;
+        NodoExpresion cond = ctx.expresion() != null ? (NodoExpresion) visit(ctx.expresion()) : null;
         NodoSentencia upd = ctx.actFor() != null
                 ? (NodoSentencia) visit(ctx.actFor().listaExpresionesFor().itemFor(0))
                 : null;
-        return new NodoSentencia.Para(pos(ctx), init, cond, upd, construirCuerpo(ctx.cuerpoControl()));
+        return new NodoPara(posDe(ctx), init, cond, upd, construirCuerpo(ctx.cuerpoControl()));
     }
 
     @Override
-    public Nodo visitItemFor(ZetarianoParser.ItemForContext ctx) {
+    public NodoAST visitItemFor(ZetarianoParser.ItemForContext ctx) {
         return ctx.asignacion() != null
                 ? visit(ctx.asignacion())
-                : new NodoSentencia.SentenciaExpr(pos(ctx), (NodoExpr) visit(ctx.expresionPostfija()));
+                : new NodoSentenciaExpr(posDe(ctx), (NodoExpresion) visit(ctx.expresionPostfija()));
     }
 
     @Override
-    public Nodo visitSentenciaWhile(ZetarianoParser.SentenciaWhileContext ctx) {
-        return new NodoSentencia.Mientras(pos(ctx), (NodoExpr) visit(ctx.expresion()), construirCuerpo(ctx.cuerpoControl()), false);
+    public NodoAST visitSentenciaWhile(ZetarianoParser.SentenciaWhileContext ctx) {
+        return new NodoMientras(posDe(ctx), (NodoExpresion) visit(ctx.expresion()), construirCuerpo(ctx.cuerpoControl()), false);
     }
 
     @Override
-    public Nodo visitSentenciaDoWhile(ZetarianoParser.SentenciaDoWhileContext ctx) {
-        return new NodoSentencia.Mientras(pos(ctx), (NodoExpr) visit(ctx.expresion()), construirBloque(ctx.bloque()), true);
+    public NodoAST visitSentenciaDoWhile(ZetarianoParser.SentenciaDoWhileContext ctx) {
+        return new NodoMientras(posDe(ctx), (NodoExpresion) visit(ctx.expresion()), construirBloque(ctx.bloque()), true);
     }
 
     @Override
-    public Nodo visitStmtIncDec(ZetarianoParser.StmtIncDecContext ctx) {
-        return new NodoSentencia.SentenciaExpr(pos(ctx), (NodoExpr) visit(ctx.expresionPostfija()));
+    public NodoAST visitStmtIncDec(ZetarianoParser.StmtIncDecContext ctx) {
+        return new NodoSentenciaExpr(posDe(ctx), (NodoExpresion) visit(ctx.expresionPostfija()));
     }
 
     @Override
-    public Nodo visitStmtLlamadaObjeto(ZetarianoParser.StmtLlamadaObjetoContext ctx) {
-        return new NodoSentencia.SentenciaExpr(pos(ctx), (NodoExpr) visit(ctx.accesoObjeto()));
+    public NodoAST visitStmtLlamadaObjeto(ZetarianoParser.StmtLlamadaObjetoContext ctx) {
+        return new NodoSentenciaExpr(posDe(ctx), (NodoExpresion) visit(ctx.accesoObjeto()));
     }
 
     @Override
-    public Nodo visitStmtReturn(ZetarianoParser.StmtReturnContext ctx) {
-        return new NodoSentencia.Retornar(pos(ctx), ctx.expresion() != null ? (NodoExpr) visit(ctx.expresion()) : null);
+    public NodoAST visitStmtReturn(ZetarianoParser.StmtReturnContext ctx) {
+        return new NodoRetornar(posDe(ctx), ctx.expresion() != null ? (NodoExpresion) visit(ctx.expresion()) : null);
     }
 
     @Override
-    public Nodo visitStmtBreak(ZetarianoParser.StmtBreakContext ctx) {
-        return new NodoSentencia.RomperContinuar(pos(ctx), true);
+    public NodoAST visitStmtBreak(ZetarianoParser.StmtBreakContext ctx) {
+        return new NodoRomperContinuar(posDe(ctx), true);
     }
 
     @Override
-    public Nodo visitStmtContinue(ZetarianoParser.StmtContinueContext ctx) {
-        return new NodoSentencia.RomperContinuar(pos(ctx), false);
+    public NodoAST visitStmtContinue(ZetarianoParser.StmtContinueContext ctx) {
+        return new NodoRomperContinuar(posDe(ctx), false);
     }
 
     @Override
-    public Nodo visitImprimirStmt(ZetarianoParser.ImprimirStmtContext ctx) {
-        List<NodoExpr> lista = ctx.expresion() != null ? List.of((NodoExpr) visit(ctx.expresion())) : List.of();
-        return new NodoSentencia.Imprimir(pos(ctx), lista, ctx.PRINTLN() != null);
+    public NodoAST visitImprimirStmt(ZetarianoParser.ImprimirStmtContext ctx) {
+        List<NodoExpresion> lista = ctx.expresion() != null
+                ? List.of((NodoExpresion) visit(ctx.expresion())) : List.of();
+        return new NodoImprimir(posDe(ctx), lista, ctx.PRINTLN() != null);
     }
 
     @Override
-    public Nodo visitLeerStmt(ZetarianoParser.LeerStmtContext ctx) {
-        return new NodoExpr.Leer(pos(ctx));
+    public NodoAST visitLeerStmt(ZetarianoParser.LeerStmtContext ctx) {
+        return new NodoLeer(posDe(ctx));
     }
 
     @Override
-    public Nodo visitExpresionPostfija(ZetarianoParser.ExpresionPostfijaContext ctx) {
-        return new NodoExpr.ExprUnaria(pos(ctx), ctx.INC() != null ? "++" : "--", (NodoExpr) visit(ctx.destinoAsignacion()), true);
+    public NodoAST visitStmtBloque(ZetarianoParser.StmtBloqueContext ctx) {
+        return new NodoBloque(posDe(ctx), construirBloque(ctx.bloque()));
     }
 
     @Override
-    public Nodo visitExprParentesis(ZetarianoParser.ExprParentesisContext ctx) {
+    public NodoAST visitStmtDeclaracion(ZetarianoParser.StmtDeclaracionContext ctx) {
+        return visit(ctx.declaracionVariable());
+    }
+
+    @Override
+    public NodoAST visitStmtAsignacion(ZetarianoParser.StmtAsignacionContext ctx) {
+        return visit(ctx.asignacion());
+    }
+
+    @Override
+    public NodoAST visitStmtIf(ZetarianoParser.StmtIfContext ctx) {
+        return visit(ctx.sentenciaIf());
+    }
+
+    @Override
+    public NodoAST visitStmtSwitch(ZetarianoParser.StmtSwitchContext ctx) {
+        return visit(ctx.sentenciaSwitch());
+    }
+
+    @Override
+    public NodoAST visitStmtFor(ZetarianoParser.StmtForContext ctx) {
+        return visit(ctx.sentenciaFor());
+    }
+
+    @Override
+    public NodoAST visitStmtWhile(ZetarianoParser.StmtWhileContext ctx) {
+        return visit(ctx.sentenciaWhile());
+    }
+
+    @Override
+    public NodoAST visitStmtDoWhile(ZetarianoParser.StmtDoWhileContext ctx) {
+        return visit(ctx.sentenciaDoWhile());
+    }
+
+    @Override
+    public NodoAST visitStmtImprimir(ZetarianoParser.StmtImprimirContext ctx) {
+        return visit(ctx.imprimirStmt());
+    }
+
+    @Override
+    public NodoAST visitStmtLeer(ZetarianoParser.StmtLeerContext ctx) {
+        return new NodoSentenciaExpr(posDe(ctx), (NodoExpresion) visit(ctx.leerStmt()));
+    }
+
+    @Override
+    public NodoAST visitStmtVacia(ZetarianoParser.StmtVaciaContext ctx) {
+        return null;
+    }
+
+    @Override
+    public NodoAST visitExpresionPostfija(ZetarianoParser.ExpresionPostfijaContext ctx) {
+        return unaria(posDe(ctx), ctx.INC() != null ? "++" : "--", ctx.destinoAsignacion(), true, this);
+    }
+
+    @Override
+    public NodoAST visitExprParentesis(ZetarianoParser.ExprParentesisContext ctx) {
         return visit(ctx.expresion());
     }
 
     @Override
-    public Nodo visitExprNuevoObjeto(ZetarianoParser.ExprNuevoObjetoContext ctx) {
-        List<NodoExpr> args = ctx.listaArgumentos() != null
-                ? ctx.listaArgumentos().expresion().stream().map(e -> (NodoExpr) visit(e)).toList()
+    public NodoAST visitExprNuevoObjeto(ZetarianoParser.ExprNuevoObjetoContext ctx) {
+        List<NodoExpresion> args = ctx.listaArgumentos() != null
+                ? expresiones(ctx.listaArgumentos().expresion(), this)
                 : List.of();
-        return new NodoExpr.NuevoObjeto(pos(ctx), ctx.ID().getText(), args);
+        return new NodoNuevoObjeto(posDe(ctx), ctx.ID().getText(), args);
     }
 
     @Override
-    public Nodo visitExprNuevoArreglo(ZetarianoParser.ExprNuevoArregloContext ctx) {
-        List<NodoExpr> dims = ctx.expresion().stream().map(e -> (NodoExpr) visit(e)).toList();
-        return new NodoExpr.NuevoArreglo(pos(ctx), normalizarTipo(ctx.tipoBase().getText()), dims);
+    public NodoAST visitExprNuevoArreglo(ZetarianoParser.ExprNuevoArregloContext ctx) {
+        return new NodoNuevoArreglo(posDe(ctx), Normalizar.tipo(ctx.tipoBase().getText()),
+                expresiones(ctx.expresion(), this));
     }
 
     @Override
-    public Nodo visitExprPostIncDec(ZetarianoParser.ExprPostIncDecContext ctx) {
-        return new NodoExpr.ExprUnaria(pos(ctx), ctx.getChild(1).getText(), (NodoExpr) visit(ctx.expresion()), true);
+    public NodoAST visitExprPostIncDec(ZetarianoParser.ExprPostIncDecContext ctx) {
+        return unaria(posDe(ctx), ctx.getChild(1).getText(), ctx.expresion(), true, this);
     }
 
     @Override
-    public Nodo visitExprUnaria(ZetarianoParser.ExprUnariaContext ctx) {
-        return new NodoExpr.ExprUnaria(pos(ctx), ctx.getChild(0).getText(), (NodoExpr) visit(ctx.expresion()), false);
+    public NodoAST visitExprUnaria(ZetarianoParser.ExprUnariaContext ctx) {
+        return unaria(posDe(ctx), ctx.getChild(0).getText(), ctx.expresion(), false, this);
     }
 
     @Override
-    public Nodo visitExprMultiplicativa(ZetarianoParser.ExprMultiplicativaContext ctx) {
-        return new NodoExpr.ExprBinaria(pos(ctx), (NodoExpr) visit(ctx.expresion(0)), ctx.getChild(1).getText(), (NodoExpr) visit(ctx.expresion(1)));
+    public NodoAST visitExprMultiplicativa(ZetarianoParser.ExprMultiplicativaContext ctx) {
+        return binaria(posDe(ctx), ctx.expresion(0), ctx.getChild(1).getText(), ctx.expresion(1), this);
     }
 
     @Override
-    public Nodo visitExprAditiva(ZetarianoParser.ExprAditivaContext ctx) {
-        return new NodoExpr.ExprBinaria(pos(ctx), (NodoExpr) visit(ctx.expresion(0)), ctx.getChild(1).getText(), (NodoExpr) visit(ctx.expresion(1)));
+    public NodoAST visitExprAditiva(ZetarianoParser.ExprAditivaContext ctx) {
+        return binaria(posDe(ctx), ctx.expresion(0), ctx.getChild(1).getText(), ctx.expresion(1), this);
     }
 
     @Override
-    public Nodo visitExprRelacional(ZetarianoParser.ExprRelacionalContext ctx) {
-        return new NodoExpr.ExprBinaria(pos(ctx), (NodoExpr) visit(ctx.expresion(0)), ctx.getChild(1).getText(), (NodoExpr) visit(ctx.expresion(1)));
+    public NodoAST visitExprRelacional(ZetarianoParser.ExprRelacionalContext ctx) {
+        return binaria(posDe(ctx), ctx.expresion(0), ctx.getChild(1).getText(), ctx.expresion(1), this);
     }
 
     @Override
-    public Nodo visitExprIgualdad(ZetarianoParser.ExprIgualdadContext ctx) {
-        return new NodoExpr.ExprBinaria(pos(ctx), (NodoExpr) visit(ctx.expresion(0)), ctx.getChild(1).getText(), (NodoExpr) visit(ctx.expresion(1)));
+    public NodoAST visitExprIgualdad(ZetarianoParser.ExprIgualdadContext ctx) {
+        return binaria(posDe(ctx), ctx.expresion(0), ctx.getChild(1).getText(), ctx.expresion(1), this);
     }
 
     @Override
-    public Nodo visitExprAnd(ZetarianoParser.ExprAndContext ctx) {
-        return new NodoExpr.ExprBinaria(pos(ctx), (NodoExpr) visit(ctx.expresion(0)), "&&", (NodoExpr) visit(ctx.expresion(1)));
+    public NodoAST visitExprAnd(ZetarianoParser.ExprAndContext ctx) {
+        return binaria(posDe(ctx), ctx.expresion(0), "&&", ctx.expresion(1), this);
     }
 
     @Override
-    public Nodo visitExprOr(ZetarianoParser.ExprOrContext ctx) {
-        return new NodoExpr.ExprBinaria(pos(ctx), (NodoExpr) visit(ctx.expresion(0)), "||", (NodoExpr) visit(ctx.expresion(1)));
+    public NodoAST visitExprOr(ZetarianoParser.ExprOrContext ctx) {
+        return binaria(posDe(ctx), ctx.expresion(0), "||", ctx.expresion(1), this);
     }
 
     @Override
-    public Nodo visitExprTernaria(ZetarianoParser.ExprTernariaContext ctx) {
-        return new NodoExpr.ExprTernaria(pos(ctx), (NodoExpr) visit(ctx.expresion(0)), (NodoExpr) visit(ctx.expresion(1)), (NodoExpr) visit(ctx.expresion(2)));
+    public NodoAST visitExprTernaria(ZetarianoParser.ExprTernariaContext ctx) {
+        return new NodoExprTernaria(posDe(ctx), (NodoExpresion) visit(ctx.expresion(0)),
+                (NodoExpresion) visit(ctx.expresion(1)), (NodoExpresion) visit(ctx.expresion(2)));
     }
 
     @Override
-    public Nodo visitLiteral(ZetarianoParser.LiteralContext ctx) {
-        if (ctx.INT_LIT() != null) return new NodoExpr.Literal(pos(ctx), Integer.parseInt(ctx.getText()), "INT");
-        if (ctx.DOUBLE_LIT() != null) return new NodoExpr.Literal(pos(ctx), Double.parseDouble(ctx.getText()), "FLOAT");
+    public NodoAST visitLiteral(ZetarianoParser.LiteralContext ctx) {
+        if (ctx.INT_LIT() != null) return new NodoLiteral(posDe(ctx), Integer.parseInt(ctx.getText()), "INT");
+        if (ctx.DOUBLE_LIT() != null) return new NodoLiteral(posDe(ctx), Double.parseDouble(ctx.getText()), "FLOAT");
         if (ctx.STRING_LIT() != null)
-            return new NodoExpr.Literal(pos(ctx), ctx.getText().substring(1, ctx.getText().length() - 1), "STRING");
-        if (ctx.CHAR_LIT() != null) return new NodoExpr.Literal(pos(ctx), ctx.getText().charAt(1), "CHAR");
-        if (ctx.TRUE() != null) return new NodoExpr.Literal(pos(ctx), true, "BOOL");
-        if (ctx.FALSE() != null) return new NodoExpr.Literal(pos(ctx), false, "BOOL");
-        return new NodoExpr.Literal(pos(ctx), null, "NULL");
+            return new NodoLiteral(posDe(ctx), ctx.getText().substring(1, ctx.getText().length() - 1), "STRING");
+        if (ctx.CHAR_LIT() != null) return new NodoLiteral(posDe(ctx), ctx.getText().charAt(1), "CHAR");
+        if (ctx.TRUE() != null) return new NodoLiteral(posDe(ctx), true, "BOOL");
+        if (ctx.FALSE() != null) return new NodoLiteral(posDe(ctx), false, "BOOL");
+        return new NodoLiteral(posDe(ctx), null, "NULL");
     }
 
-    private List<Nodo.Parametro> construirParams(ZetarianoParser.ListaParametrosContext ctx) {
+    private List<NodoParametro> construirParams(ZetarianoParser.ListaParametrosContext ctx) {
         if (ctx == null) return List.of();
         return ctx.parametro().stream().map(p -> {
-            boolean esRef = !p.tipo().COR_IZQ().isEmpty() || !esPrimitivo(p.tipo().tipoBase().getText());
-            return new Nodo.Parametro(pos(p), normalizarTipo(p.tipo().tipoBase().getText()), p.ID().getText(), esRef);
+            int dimensionesArreglo = p.tipo().COR_IZQ().size();
+            boolean esRef = dimensionesArreglo > 0 || !esPrimitivo(p.tipo().tipoBase().getText());
+            return new NodoParametro(posDe(p), Normalizar.tipo(p.tipo().tipoBase().getText()),
+                    p.ID().getText(), esRef, dimensionesArreglo);
         }).toList();
     }
 
     private List<NodoSentencia> construirBloque(ZetarianoParser.BloqueContext ctx) {
-        return ctx.sentencia().stream().map(s -> (NodoSentencia) visit(s)).toList();
+        return sentencias(ctx.sentencia(), this);
     }
 
     private List<NodoSentencia> construirCuerpo(ZetarianoParser.CuerpoControlContext ctx) {
@@ -314,17 +414,5 @@ public class ZetarianoASTBuilder extends ZetarianoParserBaseVisitor<Nodo> {
 
     private boolean esPrimitivo(String t) {
         return List.of("int", "double", "char", "boolean", "String").contains(t);
-    }
-
-    private String normalizarTipo(String raw) {
-        return switch (raw) {
-            case "int" -> "INT";
-            case "double" -> "FLOAT";
-            case "String" -> "STRING";
-            case "char" -> "CHAR";
-            case "boolean" -> "BOOL";
-            case "void" -> "VOID";
-            default -> raw;
-        };
     }
 }

@@ -9,7 +9,7 @@ programa
     ;
 
 definicionClase
-    : modificadorAcceso? CLASS ID LLAVE_IZQ miembroClase* LLAVE_DER
+    : modificadorAcceso? CLASS ID (EXTENDS ID)? LLAVE_IZQ miembroClase* LLAVE_DER
     ;
 
 modificadorAcceso
@@ -34,7 +34,11 @@ declaracionConstructor
     ;
 
 declaracionMetodo
-    : modificadorAcceso? tipoRetorno ID PAR_IZQ listaParametros? PAR_DER bloque
+    : anotacionOverride? modificadorAcceso? tipoRetorno ID PAR_IZQ listaParametros? PAR_DER bloque
+    ;
+
+anotacionOverride
+    : ARROBA OVERRIDE
     ;
 
 listaParametros
@@ -115,7 +119,7 @@ asignacion
     ;
 
 destinoAsignacion
-    : ID (COR_IZQ expresion COR_DER | PUNTO ID)*
+    : (ID | THIS) (COR_IZQ expresion COR_DER | PUNTO ID)*
     ;
 
 operadorAsignacion
@@ -206,7 +210,7 @@ expresion
     ;
 
 accesoObjeto
-    : ID sufijoAcceso*
+    : (ID | THIS) sufijoAcceso*
     ;
 
 sufijoAcceso

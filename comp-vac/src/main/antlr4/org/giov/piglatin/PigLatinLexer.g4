@@ -8,6 +8,7 @@ FINISPL     : 'FINIS' ;
 ESTO        : 'esto' ;
 SERIES      : 'series' ;
 NOVUS       : 'novus' ;
+NULL        : 'null' ;
 VERUM       : 'verum' ;
 FALSUS      : 'falsus' ;
 NUMERUS     : 'numerus' ;

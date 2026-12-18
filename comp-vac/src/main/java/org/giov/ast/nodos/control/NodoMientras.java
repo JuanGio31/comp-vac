@@ -1,0 +1,61 @@
+package org.giov.ast.nodos.control;
+
+import org.giov.ast.NodoAST;
+import org.giov.ast.NodoExpresion;
+import org.giov.ast.NodoSentencia;
+import org.giov.semantico.ColeccionContext;
+import org.giov.tipos.Tipo;
+import org.giov.utils.Posicion;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class NodoMientras extends NodoSentencia {
+    private final NodoExpresion condicion;
+    private final List<NodoSentencia> bloque;
+    private final boolean esHacerMientras;
+
+    public NodoMientras(Posicion posicion, NodoExpresion condicion, List<NodoSentencia> bloque,
+                        boolean esHacerMientras) {
+        super(posicion);
+        this.condicion = condicion;
+        this.bloque = listaInmutable(bloque);
+        this.esHacerMientras = esHacerMientras;
+    }
+
+    public List<NodoSentencia> getBloque() { return bloque; }
+
+    @Override
+    public void recolectar(ColeccionContext ctx) {
+        // El cuerpo del bucle se analiza en la segunda pasada.
+    }
+
+    @Override
+    public Tipo analizarSemantica(ColeccionContext ctx) {
+        ctx.tablaSimbolos().entrarScope("mientras@" + getLinea() + ":" + getColumna());
+        try {
+            if (condicion != null) {
+                Tipo tipoCondicion = condicion.analizarSemantica(ctx);
+                ctx.comprobadorTipos().verificarBooleano(condicion, tipoCondicion,
+                        esHacerMientras ? "hacer-mientras" : "mientras");
+            }
+            ctx.entrarBucle();
+            try {
+                analizarLista(ctx, bloque);
+            } finally {
+                ctx.salirBucle();
+            }
+        } finally {
+            ctx.tablaSimbolos().salirScope();
+        }
+        return registrarTipo(ctx, ctx.voidType());
+    }
+
+    @Override
+    public List<NodoAST> hijos() {
+        List<NodoAST> resultado = new ArrayList<>();
+        if (condicion != null) resultado.add(condicion);
+        resultado.addAll(bloque);
+        return List.copyOf(resultado);
+    }
+}

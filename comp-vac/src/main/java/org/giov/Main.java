@@ -1,14 +1,20 @@
 package org.giov;
 
+import com.formdev.flatlaf.FlatLightLaf;
+import org.giov.ui.IdeView;
 
-import java.io.IOException;
+import javax.swing.*;
 import java.nio.file.Path;
 
 public class Main {
-    public static void main(String[] args) throws IOException {
-        Driver driver = new Driver();
-
-        var p = driver.cargar(Path.of("/home/giovanic/Descargas/proyecto_prueba_compi2/principal.pig"));
-        PrintAST.imprimir(p);
+    public static void main(String[] args) {
+        FlatLightLaf.setup();
+        SwingUtilities.invokeLater(() -> {
+            IdeView ide = new IdeView();
+            if (args.length > 0) {
+                ide.abrir(Path.of(args[0]));
+            }
+            ide.mostrar();
+        });
     }
 }
