@@ -4,6 +4,7 @@ import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.NodoSentencia;
 import org.giov.semantico.ColeccionContext;
+import org.giov.semantico.ScopeSemantico;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
 
@@ -25,7 +26,21 @@ public class NodoPara extends NodoSentencia {
         this.bloque = listaInmutable(bloque);
     }
 
-    public List<NodoSentencia> getBloque() { return bloque; }
+    public NodoSentencia getInicializacion() {
+        return inicializacion;
+    }
+
+    public NodoExpresion getCondicion() {
+        return condicion;
+    }
+
+    public NodoSentencia getActualizacion() {
+        return actualizacion;
+    }
+
+    public List<NodoSentencia> getBloque() {
+        return bloque;
+    }
 
     @Override
     public void recolectar(ColeccionContext ctx) {
@@ -34,8 +49,8 @@ public class NodoPara extends NodoSentencia {
 
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {
-        ctx.tablaSimbolos().entrarScope("para@" + getLinea() + ":" + getColumna());
-        try {
+        try (ScopeSemantico scope = ctx.abrirScope(
+                "para@" + getLinea() + ":" + getColumna())) {
             if (inicializacion != null) inicializacion.analizarSemantica(ctx);
             if (condicion != null) {
                 Tipo tipoCondicion = condicion.analizarSemantica(ctx);
@@ -48,11 +63,10 @@ public class NodoPara extends NodoSentencia {
             } finally {
                 ctx.salirBucle();
             }
-        } finally {
-            ctx.tablaSimbolos().salirScope();
         }
         return registrarTipo(ctx, ctx.voidType());
     }
+
 
     @Override
     public List<NodoAST> hijos() {

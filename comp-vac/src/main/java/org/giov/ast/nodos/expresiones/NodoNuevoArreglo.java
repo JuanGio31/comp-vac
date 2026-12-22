@@ -3,6 +3,7 @@ package org.giov.ast.nodos.expresiones;
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.semantico.ColeccionContext;
+import org.giov.semantico.EvaluadorConstantes;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
 
@@ -19,6 +20,14 @@ public class NodoNuevoArreglo extends NodoExpresion {
         this.dimensiones = listaInmutable(dimensiones);
     }
 
+    public String getTipoElemento() {
+        return tipoElemento;
+    }
+
+    public List<NodoExpresion> getDimensiones() {
+        return dimensiones;
+    }
+
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {
         Tipo tipoBase = ctx.resolverTipo(this, tipoElemento);
@@ -31,12 +40,8 @@ public class NodoNuevoArreglo extends NodoExpresion {
             Tipo tipoDimension = dimension.analizarSemantica(ctx);
             ctx.comprobadorTipos().validarAsignacion(dimension, ctx.getTipo("int"), tipoDimension,
                     "tamaño de nuevo arreglo");
-            if (dimension instanceof NodoLiteral literal
-                    && literal.getValor() instanceof Number numero) {
-                tamanos.add(numero.intValue());
-            } else {
-                tamanos.add(0);
-            }
+            Integer constante = EvaluadorConstantes.entero(dimension);
+            tamanos.add(constante == null ? 0 : constante);
         }
 
         if (tipoBase == null || tipoBase.esError()) {

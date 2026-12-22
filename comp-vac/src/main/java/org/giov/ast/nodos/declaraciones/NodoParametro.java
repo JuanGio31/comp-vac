@@ -30,9 +30,17 @@ public class NodoParametro extends NodoAST {
         this.dimensionesArreglo = Math.max(0, dimensionesArreglo);
     }
 
-    public String getTipo() { return tipo; }
-    public String getNombre() { return nombre; }
-    public boolean isReferencia() { return esReferencia; }
+    public String getTipo() {
+        return tipo;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public boolean isReferencia() {
+        return esReferencia;
+    }
 
     @Override
     public void recolectar(ColeccionContext ctx) {

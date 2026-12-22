@@ -23,6 +23,18 @@ public class NodoSi extends NodoSentencia {
         this.ramaFalsa = listaInmutable(ramaFalsa);
     }
 
+    public NodoExpresion getCondicion() {
+        return condicion;
+    }
+
+    public List<NodoSentencia> getRamaVerdadera() {
+        return ramaVerdadera;
+    }
+
+    public List<NodoSentencia> getRamaFalsa() {
+        return ramaFalsa;
+    }
+
     @Override
     public void recolectar(ColeccionContext ctx) {
         // Las ramas locales se analizan en la segunda pasada.

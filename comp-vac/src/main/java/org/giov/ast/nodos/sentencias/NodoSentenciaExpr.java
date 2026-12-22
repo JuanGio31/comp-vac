@@ -17,7 +17,9 @@ public class NodoSentenciaExpr extends NodoSentencia {
         this.expresion = expresion;
     }
 
-    public NodoExpresion getExpresion() { return expresion; }
+    public NodoExpresion getExpresion() {
+        return expresion;
+    }
 
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {

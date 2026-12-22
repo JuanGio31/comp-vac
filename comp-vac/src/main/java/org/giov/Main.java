@@ -1,6 +1,6 @@
 package org.giov;
 
-import com.formdev.flatlaf.FlatLightLaf;
+import com.formdev.flatlaf.themes.FlatMacLightLaf;
 import org.giov.ui.IdeView;
 
 import javax.swing.*;
@@ -8,7 +8,7 @@ import java.nio.file.Path;
 
 public class Main {
     public static void main(String[] args) {
-        FlatLightLaf.setup();
+        FlatMacLightLaf.setup();
         SwingUtilities.invokeLater(() -> {
             IdeView ide = new IdeView();
             if (args.length > 0) {

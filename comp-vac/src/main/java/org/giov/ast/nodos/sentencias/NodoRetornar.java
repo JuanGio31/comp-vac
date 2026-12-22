@@ -17,7 +17,9 @@ public class NodoRetornar extends NodoSentencia {
         this.valor = valor;
     }
 
-    public NodoExpresion getValor() { return valor; }
+    public NodoExpresion getValor() {
+        return valor;
+    }
 
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {
@@ -29,14 +31,14 @@ public class NodoRetornar extends NodoSentencia {
         }
 
         if (valor == null) {
-            if (!esperado.esError() && !"void".equals(esperado.getNombre())) {
+            if (!esperado.esError() && !esperado.esVoid()) {
                 ctx.reportar(this, "La función debe retornar un valor de tipo " + esperado.getNombre());
             }
             return registrarTipo(ctx, ctx.voidType());
         }
 
         Tipo tipoValor = valor.analizarSemantica(ctx);
-        if ("void".equals(esperado.getNombre())) {
+        if (esperado.esVoid()) {
             if (tipoValor != null && !tipoValor.esError()) {
                 ctx.reportar(this, "Una función void no puede retornar un valor");
             }
@@ -45,7 +47,7 @@ public class NodoRetornar extends NodoSentencia {
         }
         return registrarTipo(ctx, ctx.voidType());
     }
-
+    
     @Override
     public List<NodoAST> hijos() {
         if (valor == null) return List.of();

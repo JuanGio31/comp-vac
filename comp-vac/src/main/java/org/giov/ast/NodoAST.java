@@ -1,6 +1,8 @@
 package org.giov.ast;
 
+import org.giov.ast.nodos.sentencias.NodoRomperContinuar;
 import org.giov.semantico.ColeccionContext;
+import org.giov.semantico.ScopeSemantico;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
 
@@ -26,9 +28,20 @@ public abstract class NodoAST {
      */
     protected static void analizarLista(ColeccionContext ctx, List<? extends NodoAST> nodos) {
         if (nodos == null) return;
+        NodoAST anterior = null;
         for (NodoAST nodo : nodos) {
-            if (nodo != null) nodo.analizarSemantica(ctx);
+            if (nodo == null) continue;
+            if (ctx.enBucle() && esControlDeBucle(anterior) && esControlDeBucle(nodo)) {
+                ctx.reportar(nodo,
+                        "No se permiten sentencias de control consecutivas dentro de un ciclo");
+            }
+            nodo.analizarSemantica(ctx);
+            anterior = nodo;
         }
+    }
+
+    private static boolean esControlDeBucle(NodoAST nodo) {
+        return nodo instanceof NodoRomperContinuar;
     }
 
     /**
@@ -36,11 +49,8 @@ public abstract class NodoAST {
      */
     protected static void analizarEnScope(ColeccionContext ctx, String nombre,
                                           List<? extends NodoAST> nodos) {
-        ctx.tablaSimbolos().entrarScope(nombre);
-        try {
+        try (ScopeSemantico scope = ctx.abrirScope(nombre)) {
             analizarLista(ctx, nodos);
-        } finally {
-            ctx.tablaSimbolos().salirScope();
         }
     }
 
@@ -54,6 +64,7 @@ public abstract class NodoAST {
     }
 
     public abstract Tipo analizarSemantica(ColeccionContext ctx);
+
 
     /**
      * Devuelve los nodos hijos directos de este nodo en el orden de sus campos.

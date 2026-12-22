@@ -4,6 +4,7 @@ import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.NodoSentencia;
 import org.giov.semantico.ColeccionContext;
+import org.giov.semantico.ScopeSemantico;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
 
@@ -20,8 +21,13 @@ public class NodoRamaCaso extends NodoAST {
         this.bloque = listaInmutable(bloque);
     }
 
-    public NodoExpresion getValor() { return valor; }
-    public List<NodoSentencia> getBloque() { return bloque; }
+    public NodoExpresion getValor() {
+        return valor;
+    }
+
+    public List<NodoSentencia> getBloque() {
+        return bloque;
+    }
 
     @Override
     public void recolectar(ColeccionContext ctx) {
@@ -34,8 +40,8 @@ public class NodoRamaCaso extends NodoAST {
     }
 
     public Tipo validar(ColeccionContext ctx, Tipo tipoSelector) {
-        ctx.tablaSimbolos().entrarScope("caso@" + getLinea() + ":" + getColumna());
-        try {
+        try (ScopeSemantico scope = ctx.abrirScope(
+                "caso@" + getLinea() + ":" + getColumna())) {
             if (valor != null) {
                 Tipo tipoValor = valor.analizarSemantica(ctx);
                 if (tipoSelector != null && !tipoSelector.esError() && tipoValor != null && !tipoValor.esError()
@@ -45,11 +51,10 @@ public class NodoRamaCaso extends NodoAST {
                 }
             }
             analizarLista(ctx, bloque);
-        } finally {
-            ctx.tablaSimbolos().salirScope();
         }
         return registrarTipo(ctx, ctx.voidType());
     }
+
 
     @Override
     public List<NodoAST> hijos() {

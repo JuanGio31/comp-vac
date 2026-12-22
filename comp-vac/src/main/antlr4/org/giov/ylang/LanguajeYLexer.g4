@@ -10,7 +10,6 @@ SEC_ESTRUCTURAS: '%estructuras';
 SEC_FUNCIONES: '%funciones';
 ESTRUCTURA: 'estructura';
 DEFINIR: 'definir';
-FUNCION: 'funcion';
 RETORNAR: 'retornar';
 ENTERO: 'entero';
 FLOTANTE: 'flotante';

@@ -1,15 +1,12 @@
 package org.giov.ast.nodos.declaraciones;
 
-import org.giov.ast.nodos.expresiones.NodoExprBinaria;
-import org.giov.ast.nodos.expresiones.NodoExprUnaria;
-import org.giov.ast.nodos.expresiones.NodoInitArreglo;
-import org.giov.ast.nodos.expresiones.NodoLiteral;
-import org.giov.ast.nodos.sentencias.NodoLeer;
-
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.NodoSentencia;
+import org.giov.ast.nodos.expresiones.NodoInitArreglo;
+import org.giov.ast.nodos.sentencias.NodoLeer;
 import org.giov.semantico.ColeccionContext;
+import org.giov.semantico.EvaluadorConstantes;
 import org.giov.sym.ModificadorAcceso;
 import org.giov.sym.Simbolo;
 import org.giov.tipos.Arreglo;
@@ -92,7 +89,7 @@ public class NodoDeclaracionVar extends NodoSentencia {
     private List<Integer> resolverTamanosDimensiones() {
         List<Integer> tamanos = new ArrayList<>(dimensiones.size());
         for (NodoExpresion dimension : dimensiones) {
-            Integer constante = valorConstante(dimension);
+            Integer constante = EvaluadorConstantes.entero(dimension);
             tamanos.add(constante == null ? 0 : constante);
         }
         return tamanos;
@@ -123,7 +120,7 @@ public class NodoDeclaracionVar extends NodoSentencia {
     }
 
     private void validarDimension(ColeccionContext ctx, NodoExpresion dimension, Tipo tipoEntero) {
-        if (esMiembroEstructura && valorConstante(dimension) == null) {
+        if (esMiembroEstructura && EvaluadorConstantes.entero(dimension) == null) {
             ctx.reportar(dimension,
                     "La dimensión de arreglo en una estructura debe ser una expresión constante");
         }
@@ -144,41 +141,6 @@ public class NodoDeclaracionVar extends NodoSentencia {
         if (inicializador instanceof NodoLeer && tipoVariable.esPrimitivo()) return;
         ctx.comprobadorTipos().validarAsignacion(inicializador, tipoVariable, tipoInicializador,
                 "inicialización de " + nombre);
-    }
-
-    private Integer valorConstante(NodoExpresion expresion) {
-        if (expresion instanceof NodoLiteral literal) return valorConstanteLiteral(literal);
-        if (expresion instanceof NodoExprUnaria unaria) return valorConstanteUnaria(unaria);
-        if (expresion instanceof NodoExprBinaria binaria) return valorConstanteBinaria(binaria);
-        return null;
-    }
-
-    private Integer valorConstanteLiteral(NodoLiteral literal) {
-        return literal.getValor() instanceof Integer valor ? valor : null;
-    }
-
-    private Integer valorConstanteUnaria(NodoExprUnaria unaria) {
-        Integer valor = valorConstante(unaria.getOperando());
-        if (valor == null) return null;
-        return switch (unaria.getOperador()) {
-            case "-" -> -valor;
-            case "+" -> valor;
-            default -> null;
-        };
-    }
-
-    private Integer valorConstanteBinaria(NodoExprBinaria binaria) {
-        Integer izq = valorConstante(binaria.getIzq());
-        Integer der = valorConstante(binaria.getDer());
-        if (izq == null || der == null) return null;
-        return switch (binaria.getOperador()) {
-            case "+" -> izq + der;
-            case "-" -> izq - der;
-            case "*" -> izq * der;
-            case "/" -> der == 0 ? null : izq / der;
-            case "%" -> der == 0 ? null : izq % der;
-            default -> null;
-        };
     }
 
     @Override

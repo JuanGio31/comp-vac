@@ -19,7 +19,9 @@ public class NodoInitArreglo extends NodoExpresion {
         this.elementos = listaInmutable(elementos);
     }
 
-    public List<NodoExpresion> getElementos() { return elementos; }
+    public List<NodoExpresion> getElementos() {
+        return elementos;
+    }
 
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {
@@ -29,6 +31,7 @@ public class NodoInitArreglo extends NodoExpresion {
     public Tipo validarContra(ColeccionContext ctx, Tipo tipoEsperado) {
         return validarInterno(ctx, tipoEsperado);
     }
+
 
     private Tipo validarInterno(ColeccionContext ctx, Tipo tipoEsperado) {
         if (tipoEsperado instanceof Estructura estructura) {
@@ -43,7 +46,7 @@ public class NodoInitArreglo extends NodoExpresion {
 
         Tipo tipoElementoEsperado = null;
         if (tipoEsperado instanceof Arreglo arreglo) {
-            tipoElementoEsperado = tipoElementoDeArreglo(ctx, arreglo);
+            tipoElementoEsperado = ctx.tipoElementoTrasIndice(arreglo);
         }
 
         Tipo tipoElementoInferido = null;
@@ -116,13 +119,6 @@ public class NodoInitArreglo extends NodoExpresion {
             if (elemento != null) elemento.analizarSemantica(ctx);
         }
         return registrarTipo(ctx, estructura);
-    }
-
-    private Tipo tipoElementoDeArreglo(ColeccionContext ctx, Arreglo arreglo) {
-        List<Integer> dimensiones = arreglo.getDimensiones();
-        if (dimensiones.size() <= 1) return arreglo.getTipoElemento();
-        List<Integer> restantes = new ArrayList<>(dimensiones.subList(1, dimensiones.size()));
-        return ctx.registrarArreglo(arreglo.getTipoElemento(), restantes);
     }
 
     @Override

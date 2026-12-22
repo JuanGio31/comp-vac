@@ -16,7 +16,9 @@ public class NodoBloque extends NodoSentencia {
         this.sentencias = listaInmutable(sentencias);
     }
 
-    public List<NodoSentencia> getSentencias() { return sentencias; }
+    public List<NodoSentencia> getSentencias() {
+        return sentencias;
+    }
 
     @Override
     public void recolectar(ColeccionContext ctx) {
@@ -28,7 +30,7 @@ public class NodoBloque extends NodoSentencia {
         analizarEnScope(ctx, "bloque@" + getLinea() + ":" + getColumna(), hijos());
         return registrarTipo(ctx, ctx.voidType());
     }
-
+    
     @Override
     public List<NodoAST> hijos() {
         return List.copyOf(sentencias);

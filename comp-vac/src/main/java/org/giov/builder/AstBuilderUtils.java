@@ -60,15 +60,21 @@ public final class AstBuilderUtils {
                 .toList();
     }
 
-    public static NodoAcceso miembro(Posicion posicion, NodoAcceso base, String nombre) {
-        return new NodoAcceso(posicion, base, nombre, null, null);
+    public static NodoAcceso miembro(Posicion posicion, NodoExpresion base, String nombre) {
+        return base == null
+                ? NodoAcceso.identificador(posicion, nombre)
+                : NodoAcceso.miembro(posicion, base, nombre);
     }
 
-    public static NodoAcceso indice(Posicion posicion, NodoAcceso base, NodoExpresion indice) {
-        return new NodoAcceso(posicion, base, null, List.of(indice), null);
+    public static NodoAcceso indice(Posicion posicion, NodoExpresion base, NodoExpresion indice) {
+        return NodoAcceso.indice(posicion, base, indice);
     }
 
-    public static NodoAcceso llamada(Posicion posicion, NodoAcceso base, List<NodoExpresion> args) {
-        return new NodoAcceso(posicion, base, null, null, args);
+    public static NodoAcceso llamada(Posicion posicion, NodoExpresion base, List<NodoExpresion> args) {
+        if (base instanceof NodoAcceso acceso
+                && acceso.getForma() == NodoAcceso.FormaAcceso.IDENTIFICADOR) {
+            return NodoAcceso.llamadaGlobal(posicion, acceso.getNombreMiembro(), args);
+        }
+        return NodoAcceso.llamadaEncadenada(posicion, base, args);
     }
 }

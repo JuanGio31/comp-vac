@@ -5,10 +5,13 @@ import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.NodoProyecto;
 import org.giov.ast.NodoSentencia;
-import org.giov.ast.nodos.declaraciones.*;
 import org.giov.ast.nodos.control.*;
-import org.giov.ast.nodos.sentencias.*;
+import org.giov.ast.nodos.declaraciones.NodoDeclaracionVar;
+import org.giov.ast.nodos.declaraciones.NodoEstructuraOClase;
+import org.giov.ast.nodos.declaraciones.NodoFuncion;
+import org.giov.ast.nodos.declaraciones.NodoParametro;
 import org.giov.ast.nodos.expresiones.*;
+import org.giov.ast.nodos.sentencias.*;
 import org.giov.sym.ModificadorAcceso;
 import org.giov.utils.Lenguaje;
 import org.giov.utils.Normalizar;
@@ -133,11 +136,10 @@ public class ZetarianoASTBuilder extends ZetarianoParserBaseVisitor<NodoAST> {
         for (int i = 1; i < ctx.getChildCount(); i++) {
             String tok = ctx.getChild(i).getText();
             if (tok.equals("[")) {
-                actual = new NodoAcceso(p, actual, null,
-                        List.of(expresion(ctx.expresion(exprIdx++), this)), null);
+                actual = indice(p, actual, expresion(ctx.expresion(exprIdx++), this));
                 i += 2;
             } else if (tok.equals(".")) {
-                actual = new NodoAcceso(p, actual, ctx.ID(idIdx++).getText(), null, null);
+                actual = miembro(p, actual, ctx.ID(idIdx++).getText());
                 i += 1;
             }
         }
@@ -152,15 +154,14 @@ public class ZetarianoASTBuilder extends ZetarianoParserBaseVisitor<NodoAST> {
                 : miembro(p, null, ctx.ID().getText());
         for (var suf : ctx.sufijoAcceso()) {
             if (suf.COR_IZQ() != null) {
-                actual = new NodoAcceso(p, actual, null,
-                        List.of(expresion(suf.expresion(), this)), null);
+                actual = indice(p, actual, expresion(suf.expresion(), this));
             } else if (suf.PAR_IZQ() != null) {
                 List<NodoExpresion> args = suf.listaArgumentos() != null
                         ? expresiones(suf.listaArgumentos().expresion(), this)
                         : List.of();
-                actual = new NodoAcceso(p, actual, null, null, args);
+                actual = llamada(p, actual, args);
             } else if (suf.PUNTO() != null) {
-                actual = new NodoAcceso(p, actual, suf.ID().getText(), null, null);
+                actual = miembro(p, actual, suf.ID().getText());
             }
         }
         return actual;

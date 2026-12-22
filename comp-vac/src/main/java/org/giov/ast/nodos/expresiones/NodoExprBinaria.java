@@ -20,9 +20,17 @@ public class NodoExprBinaria extends NodoExpresion {
         this.der = der;
     }
 
-    public NodoExpresion getIzq() { return izq; }
-    public String getOperador() { return operador; }
-    public NodoExpresion getDer() { return der; }
+    public NodoExpresion getIzq() {
+        return izq;
+    }
+
+    public String getOperador() {
+        return operador;
+    }
+
+    public NodoExpresion getDer() {
+        return der;
+    }
 
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {
@@ -33,6 +41,7 @@ public class NodoExprBinaria extends NodoExpresion {
                 .tipoOperacionBinaria(this, operador, tipoIzq, tipoDer);
         return registrarTipo(ctx, resultado);
     }
+
 
     @Override
     public List<NodoAST> hijos() {

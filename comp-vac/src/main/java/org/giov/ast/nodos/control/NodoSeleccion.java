@@ -23,6 +23,18 @@ public class NodoSeleccion extends NodoSentencia {
         this.ramaDefault = listaInmutable(ramaDefault);
     }
 
+    public NodoExpresion getSelector() {
+        return selector;
+    }
+
+    public List<NodoRamaCaso> getCasos() {
+        return casos;
+    }
+
+    public List<NodoSentencia> getRamaDefault() {
+        return ramaDefault;
+    }
+
     @Override
     public void recolectar(ColeccionContext ctx) {
         // Las ramas locales se analizan en la segunda pasada.
@@ -47,6 +59,7 @@ public class NodoSeleccion extends NodoSentencia {
         }
         return registrarTipo(ctx, ctx.voidType());
     }
+
 
     private boolean esSelectorValido(Tipo tipo) {
         if (tipo == null) return false;

@@ -19,14 +19,20 @@ public class NodoImprimir extends NodoSentencia {
         this.saltoLinea = saltoLinea;
     }
 
-    public List<NodoExpresion> getExpresiones() { return expresiones; }
+    public List<NodoExpresion> getExpresiones() {
+        return expresiones;
+    }
+
+    public boolean isSaltoLinea() {
+        return saltoLinea;
+    }
 
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {
         for (NodoExpresion expresion : expresiones) {
             if (expresion == null) continue;
             Tipo tipo = expresion.analizarSemantica(ctx);
-            if (tipo != null && !tipo.esError() && "void".equals(tipo.getNombre())) {
+            if (tipo != null && !tipo.esError() && tipo.esVoid()) {
                 ctx.reportar(expresion, "No se puede imprimir una expresión de tipo void");
             }
         }

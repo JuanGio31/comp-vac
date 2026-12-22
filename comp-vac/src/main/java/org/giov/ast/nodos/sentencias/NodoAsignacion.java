@@ -1,10 +1,9 @@
 package org.giov.ast.nodos.sentencias;
 
-import org.giov.ast.nodos.expresiones.NodoAcceso;
-
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.NodoSentencia;
+import org.giov.ast.nodos.expresiones.NodoAcceso;
 import org.giov.semantico.ColeccionContext;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
@@ -23,7 +22,17 @@ public class NodoAsignacion extends NodoSentencia {
         this.valor = valor;
     }
 
-    public NodoExpresion getValor() { return valor; }
+    public NodoExpresion getDestino() {
+        return destino;
+    }
+
+    public String getOperador() {
+        return operador;
+    }
+
+    public NodoExpresion getValor() {
+        return valor;
+    }
 
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {

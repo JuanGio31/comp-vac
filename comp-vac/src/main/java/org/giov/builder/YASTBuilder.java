@@ -5,10 +5,15 @@ import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.NodoProyecto;
 import org.giov.ast.NodoSentencia;
-import org.giov.ast.nodos.declaraciones.*;
 import org.giov.ast.nodos.control.*;
+import org.giov.ast.nodos.declaraciones.NodoDeclaracionVar;
+import org.giov.ast.nodos.declaraciones.NodoEstructuraOClase;
+import org.giov.ast.nodos.declaraciones.NodoFuncion;
+import org.giov.ast.nodos.declaraciones.NodoParametro;
+import org.giov.ast.nodos.expresiones.NodoAcceso;
+import org.giov.ast.nodos.expresiones.NodoInitArreglo;
+import org.giov.ast.nodos.expresiones.NodoLiteral;
 import org.giov.ast.nodos.sentencias.*;
-import org.giov.ast.nodos.expresiones.*;
 import org.giov.utils.Lenguaje;
 import org.giov.utils.Normalizar;
 import org.giov.utils.Posicion;
@@ -192,7 +197,7 @@ public class YASTBuilder extends LanguajeYParserBaseVisitor<NodoAST> {
         List<NodoExpresion> argumentos = ctx.listaArgumentos() != null
                 ? expresiones(ctx.listaArgumentos().expresion(), this)
                 : List.of();
-        return new NodoAcceso(posDe(ctx), null, ctx.ID().getText(), null, argumentos);
+        return NodoAcceso.llamadaGlobal(posDe(ctx), ctx.ID().getText(), argumentos);
     }
 
     @Override

@@ -20,9 +20,17 @@ public class NodoExprUnaria extends NodoExpresion {
         this.esPostFijo = esPostFijo;
     }
 
-    public String getOperador() { return operador; }
-    public NodoExpresion getOperando() { return operando; }
-    public boolean isPostFijo() { return esPostFijo; }
+    public String getOperador() {
+        return operador;
+    }
+
+    public NodoExpresion getOperando() {
+        return operando;
+    }
+
+    public boolean isPostFijo() {
+        return esPostFijo;
+    }
 
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {
@@ -36,7 +44,7 @@ public class NodoExprUnaria extends NodoExpresion {
         }
         return registrarTipo(ctx, resultado);
     }
-
+    
     @Override
     public List<NodoAST> hijos() {
         return List.of(operando);

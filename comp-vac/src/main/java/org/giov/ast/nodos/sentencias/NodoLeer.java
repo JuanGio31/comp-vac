@@ -22,4 +22,5 @@ public class NodoLeer extends NodoExpresion {
     public Tipo analizarSemantica(ColeccionContext ctx) {
         return registrarTipo(ctx, ctx.getTipo("String"));
     }
+
 }

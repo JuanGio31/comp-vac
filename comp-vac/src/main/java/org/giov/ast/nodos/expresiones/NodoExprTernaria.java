@@ -21,6 +21,18 @@ public class NodoExprTernaria extends NodoExpresion {
         this.exprFalsa = exprFalsa;
     }
 
+    public NodoExpresion getCondicion() {
+        return condicion;
+    }
+
+    public NodoExpresion getExprVerdadera() {
+        return exprVerdadera;
+    }
+
+    public NodoExpresion getExprFalsa() {
+        return exprFalsa;
+    }
+
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {
         Tipo tipoCondicion = condicion.analizarSemantica(ctx);

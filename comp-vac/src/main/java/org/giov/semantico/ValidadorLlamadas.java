@@ -23,7 +23,7 @@ public final class ValidadorLlamadas {
                                      List<NodoExpresion> args, NodoAST nodoLlamada) {
         List<Simbolo> candidatos = ctx.tablaSimbolos().getTodos(nombre);
         if (candidatos.isEmpty()) {
-            for (NodoExpresion arg : args) if (arg != null) arg.analizarSemantica(ctx);
+            analizarArgumentos(ctx, args);
             ctx.reportar(nodoLlamada, "Función no declarada: " + nombre);
             return ctx.error();
         }
@@ -34,12 +34,11 @@ public final class ValidadorLlamadas {
                                      String nombreMetodo, List<NodoExpresion> args,
                                      NodoAST nodoLlamada, NodoAcceso nodoMiembro) {
         Tipo tipoReceptor = receptor != null ? receptor.analizarSemantica(ctx) : ctx.error();
-        List<Tipo> tiposArgs = new ArrayList<>(args.size());
-        for (NodoExpresion arg : args) {
-            tiposArgs.add(arg == null ? ctx.error() : arg.analizarSemantica(ctx));
-        }
+        List<Tipo> tiposArgs = analizarArgumentos(ctx, args);
 
-        if (tipoReceptor == null || tipoReceptor.esError()) return ctx.error();
+        if (tipoInvalido(tipoReceptor) || hayTipoError(tiposArgs)) {
+            return ctx.error();
+        }
         if (!(tipoReceptor instanceof TipoCompuesto compuesto)) {
             ctx.reportar(nodoLlamada, "No se puede invocar el método '" + nombreMetodo
                     + "' sobre un valor de tipo " + tipoReceptor.getNombre());
@@ -53,20 +52,19 @@ public final class ValidadorLlamadas {
             return ctx.error();
         }
 
-        List<Simbolo> metodosAccesibles = metodos.stream().filter(ctx::puedeAcceder).toList();
+        List<Simbolo> metodosAccesibles = filtrarAccesibles(ctx, metodos);
         if (metodosAccesibles.isEmpty()) {
             ctx.validarAcceso(nodoLlamada, metodos.getFirst());
             return ctx.error();
         }
 
-        Simbolo elegido = ResolutorSobrecargas.seleccionar(metodosAccesibles, tiposArgs);
-        if (elegido == null) {
-            ctx.reportar(nodoLlamada, "Argumentos incompatibles para la llamada al método '"
-                    + nombreMetodo + "' de " + compuesto.getNombre());
-            return ctx.error();
-        }
+        Simbolo elegido = seleccionarSobrecarga(ctx, metodosAccesibles, tiposArgs,
+                nodoLlamada, "Argumentos incompatibles para la llamada al método '"
+                        + nombreMetodo + "' de " + compuesto.getNombre());
+        if (elegido == null) return ctx.error();
 
-        Tipo retorno = elegido.getTipo() == null ? ctx.voidType() : elegido.getTipo();
+        Tipo retorno = tipoRetorno(ctx, elegido);
+        ctx.registrarLlamada(nodoLlamada, elegido);
         if (nodoMiembro != null) ctx.registrarTipo(nodoMiembro, retorno);
         return retorno;
     }
@@ -80,32 +78,105 @@ public final class ValidadorLlamadas {
             }
         }
         if (funciones.isEmpty()) {
-            for (NodoExpresion arg : args) if (arg != null) arg.analizarSemantica(ctx);
+            analizarArgumentos(ctx, args);
             ctx.reportar(nodoLlamada, "El símbolo '" + nombre + "' no es una función");
             return ctx.error();
         }
 
-        List<Simbolo> funcionesAccesibles = funciones.stream().filter(ctx::puedeAcceder).toList();
+        List<Simbolo> funcionesAccesibles = filtrarAccesibles(ctx, funciones);
         if (funcionesAccesibles.isEmpty()) {
             ctx.validarAcceso(nodoLlamada, funciones.getFirst());
             return ctx.error();
         }
 
-        List<Tipo> tiposArgs = new ArrayList<>(args.size());
-        for (NodoExpresion arg : args) {
-            tiposArgs.add(arg == null ? ctx.error() : arg.analizarSemantica(ctx));
-        }
+        List<Tipo> tiposArgs = analizarArgumentos(ctx, args);
+        if (hayTipoError(tiposArgs)) return ctx.error();
 
         if (funcionesAccesibles.size() == 1) {
-            return invocarSimboloConTipos(ctx, funcionesAccesibles.getFirst(), args, tiposArgs, nodoLlamada);
+            Simbolo elegido = funcionesAccesibles.getFirst();
+            Tipo retorno = invocarSimboloConTipos(ctx, elegido, args, tiposArgs, nodoLlamada);
+            if (retorno.esError()) return retorno;
+            ctx.registrarLlamada(nodoLlamada, elegido);
+            return retorno;
         }
 
-        Simbolo elegido = ResolutorSobrecargas.seleccionar(funcionesAccesibles, tiposArgs);
-        if (elegido == null) {
-            ctx.reportar(nodoLlamada, "Argumentos incompatibles para la llamada a '" + nombre + "'");
+        Simbolo elegido = seleccionarSobrecarga(ctx, funcionesAccesibles, tiposArgs,
+                nodoLlamada, "Argumentos incompatibles para la llamada a '" + nombre + "'");
+        if (elegido == null) return ctx.error();
+        ctx.registrarLlamada(nodoLlamada, elegido);
+        return tipoRetorno(ctx, elegido);
+    }
+
+    /**
+     * Valida una creación de objeto ya tipada y registra el constructor elegido
+     * si la llamada es válida.
+     */
+    public static Tipo invocarConstructor(ColeccionContext ctx, TipoCompuesto compuesto,
+                                          List<NodoExpresion> args, List<Tipo> tiposArgs,
+                                          NodoAST nodoLlamada) {
+        if (hayTipoError(tiposArgs)) return ctx.error();
+
+        List<Simbolo> constructores = compuesto.constructores();
+        if (constructores.isEmpty()) {
+            if (!args.isEmpty()) {
+                ctx.reportar(nodoLlamada, "El tipo '" + compuesto.getNombre()
+                        + "' no tiene un constructor con " + args.size() + " argumento(s)");
+                return ctx.error();
+            }
+            return compuesto;
+        }
+
+        List<Simbolo> accesibles = filtrarAccesibles(ctx, constructores);
+        if (accesibles.isEmpty()) {
+            ctx.validarAcceso(nodoLlamada, constructores.getFirst());
             return ctx.error();
         }
-        return elegido.getTipo() == null ? ctx.voidType() : elegido.getTipo();
+
+        Simbolo elegido = seleccionarSobrecarga(ctx, accesibles, tiposArgs, nodoLlamada,
+                "No hay un constructor de '" + compuesto.getNombre()
+                        + "' compatible con los argumentos proporcionados");
+        if (elegido == null) return ctx.error();
+        ctx.registrarLlamada(nodoLlamada, elegido);
+        return compuesto;
+    }
+
+    public static List<Tipo> analizarArgumentos(ColeccionContext ctx,
+                                                List<NodoExpresion> args) {
+        List<Tipo> tipos = new ArrayList<>(args.size());
+        for (NodoExpresion arg : args) {
+            tipos.add(arg == null ? ctx.error() : arg.analizarSemantica(ctx));
+        }
+        return tipos;
+    }
+
+    private static List<Simbolo> filtrarAccesibles(ColeccionContext ctx, List<Simbolo> simbolos) {
+        List<Simbolo> accesibles = new ArrayList<>();
+        for (Simbolo simbolo : simbolos) {
+            if (ctx.puedeAcceder(simbolo)) accesibles.add(simbolo);
+        }
+        return accesibles;
+    }
+
+    private static Simbolo seleccionarSobrecarga(ColeccionContext ctx,
+                                                 List<Simbolo> candidatos,
+                                                 List<Tipo> tiposArgs,
+                                                 NodoAST nodoLlamada,
+                                                 String mensajeError) {
+        Simbolo elegido = ResolutorSobrecargas.seleccionar(candidatos, tiposArgs);
+        if (elegido == null) ctx.reportar(nodoLlamada, mensajeError);
+        return elegido;
+    }
+
+    private static Tipo tipoRetorno(ColeccionContext ctx, Simbolo simbolo) {
+        return simbolo.getTipo() == null ? ctx.voidType() : simbolo.getTipo();
+    }
+
+    private static boolean tipoInvalido(Tipo tipo) {
+        return tipo == null || tipo.esError();
+    }
+
+    private static boolean hayTipoError(List<Tipo> tipos) {
+        return tipos.stream().anyMatch(tipo -> tipo == null || tipo.esError());
     }
 
     private static Tipo invocarSimboloConTipos(ColeccionContext ctx, Simbolo simbolo,
@@ -114,25 +185,31 @@ public final class ValidadorLlamadas {
         if (simbolo.esMain()) {
             if (!args.isEmpty()) {
                 ctx.reportar(nodoLlamada, "main no recibe argumentos");
+                return ctx.error();
             }
             return ctx.voidType();
         }
 
         List<Tipo> parametros = simbolo.getTiposParametros();
+        boolean valido = true;
         if (args.size() != parametros.size()) {
             ctx.reportar(nodoLlamada, "Número de argumentos incorrecto para "
                     + simbolo.getNombre() + ": se esperaban " + parametros.size()
                     + " y se recibieron " + args.size());
+            valido = false;
         }
 
         int comunes = Math.min(args.size(), parametros.size());
         for (int i = 0; i < comunes; i++) {
             NodoExpresion arg = args.get(i);
             if (arg == null) continue;
-            ctx.comprobadorTipos().validarAsignacion(arg, parametros.get(i), tiposArgs.get(i),
+            Tipo tipoValidado = ctx.comprobadorTipos().validarAsignacion(
+                    arg, parametros.get(i), tiposArgs.get(i),
                     "argumento " + (i + 1) + " de llamada a " + simbolo.getNombre());
+            if (tipoValidado == null || tipoValidado.esError()) valido = false;
         }
 
-        return simbolo.getTipo() == null ? ctx.voidType() : simbolo.getTipo();
+        if (!valido) return ctx.error();
+        return tipoRetorno(ctx, simbolo);
     }
 }

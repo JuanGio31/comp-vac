@@ -4,6 +4,7 @@ import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.NodoSentencia;
 import org.giov.semantico.ColeccionContext;
+import org.giov.semantico.ScopeSemantico;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
 
@@ -23,7 +24,17 @@ public class NodoMientras extends NodoSentencia {
         this.esHacerMientras = esHacerMientras;
     }
 
-    public List<NodoSentencia> getBloque() { return bloque; }
+    public NodoExpresion getCondicion() {
+        return condicion;
+    }
+
+    public List<NodoSentencia> getBloque() {
+        return bloque;
+    }
+
+    public boolean isHacerMientras() {
+        return esHacerMientras;
+    }
 
     @Override
     public void recolectar(ColeccionContext ctx) {
@@ -32,8 +43,8 @@ public class NodoMientras extends NodoSentencia {
 
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {
-        ctx.tablaSimbolos().entrarScope("mientras@" + getLinea() + ":" + getColumna());
-        try {
+        try (ScopeSemantico scope = ctx.abrirScope(
+                "mientras@" + getLinea() + ":" + getColumna())) {
             if (condicion != null) {
                 Tipo tipoCondicion = condicion.analizarSemantica(ctx);
                 ctx.comprobadorTipos().verificarBooleano(condicion, tipoCondicion,
@@ -45,8 +56,6 @@ public class NodoMientras extends NodoSentencia {
             } finally {
                 ctx.salirBucle();
             }
-        } finally {
-            ctx.tablaSimbolos().salirScope();
         }
         return registrarTipo(ctx, ctx.voidType());
     }

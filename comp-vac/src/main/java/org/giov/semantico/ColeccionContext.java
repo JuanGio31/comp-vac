@@ -35,6 +35,7 @@ public final class ColeccionContext {
      * depender de implementaciones de equals/hashCode y no se modifica el AST.
      */
     private final Map<NodoAST, Tipo> tiposNodos = new IdentityHashMap<>();
+    private final Map<NodoAST, Simbolo> llamadasResueltas = new IdentityHashMap<>();
 
     private final Deque<Tipo> pilaRetornos = new ArrayDeque<>();
     private final Deque<Clase> clasesActuales = new ArrayDeque<>();
@@ -97,6 +98,24 @@ public final class ColeccionContext {
         return tablaTipos.registrarArreglo(new Arreglo(tipoElemento, dimensiones));
     }
 
+    /**
+     * Devuelve el tipo resultante de aplicar un índice a un arreglo.
+     */
+    public Tipo tipoElementoTrasIndice(Arreglo arreglo) {
+        List<Integer> dimensiones = arreglo.getDimensiones();
+        if (dimensiones.size() <= 1) return arreglo.getTipoElemento();
+        List<Integer> restantes = new ArrayList<>(dimensiones.subList(1, dimensiones.size()));
+        return registrarArreglo(arreglo.getTipoElemento(), restantes);
+    }
+
+    /**
+     * Abre un scope semántico que se cierra automáticamente al finalizar un
+     * bloque try-with-resources.
+     */
+    public ScopeSemantico abrirScope(String nombre) {
+        return ScopeSemantico.abrir(tablaSimbolos, nombre);
+    }
+
     public void reportar(NodoAST n, String msg) {
         String clave = (n != null ? n.pos().clave() : "-") + "|" + msg;
         if (!mensajesReportados.add(clave)) return;
@@ -117,6 +136,20 @@ public final class ColeccionContext {
 
     public Map<NodoAST, Tipo> tiposNodos() {
         return Collections.unmodifiableMap(tiposNodos);
+    }
+
+    public void registrarLlamada(NodoAST nodo, Simbolo simbolo) {
+        if (nodo != null && simbolo != null) {
+            llamadasResueltas.put(nodo, simbolo);
+        }
+    }
+
+    public Simbolo getLlamadaResuelta(NodoAST nodo) {
+        return llamadasResueltas.get(nodo);
+    }
+
+    public Map<NodoAST, Simbolo> llamadasResueltas() {
+        return Collections.unmodifiableMap(llamadasResueltas);
     }
 
     public void entrarClase(Clase clase) {

@@ -16,7 +16,9 @@ public class NodoRomperContinuar extends NodoSentencia {
         this.esRomper = esRomper;
     }
 
-    public boolean isRomper() { return esRomper; }
+    public boolean isRomper() {
+        return esRomper;
+    }
 
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {

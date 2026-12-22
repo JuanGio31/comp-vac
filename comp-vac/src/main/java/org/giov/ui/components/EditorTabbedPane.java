@@ -73,6 +73,15 @@ public class EditorTabbedPane extends JTabbedPane {
         tab.setOpaque(false);
         tab.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 0));
         JLabel label = new JLabel(title);
+        JButton closeBtn = createCloseBtn(editor);
+        tab.add(label);
+        tab.add(closeBtn);
+        editor.addPropertyChangeListener("dirty", evt -> updateTitle(editor, label));
+        tab.putClientProperty("title-label", label);
+        return tab;
+    }
+
+    private JButton createCloseBtn(EditorConNumeros editor) {
         JButton closeBtn = new JButton("×");
         closeBtn.setContentAreaFilled(false);
         closeBtn.setFocusPainted(false);
@@ -84,11 +93,7 @@ public class EditorTabbedPane extends JTabbedPane {
         closeBtn.setMinimumSize(new Dimension(16, 16));
         closeBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         closeBtn.addActionListener(e -> closeTabComponent(editor));
-        tab.add(label);
-        tab.add(closeBtn);
-        editor.addPropertyChangeListener("dirty", evt -> updateTitle(editor, label));
-        tab.putClientProperty("title-label", label);
-        return tab;
+        return closeBtn;
     }
 
     private void closeTabComponent(EditorConNumeros editor) {

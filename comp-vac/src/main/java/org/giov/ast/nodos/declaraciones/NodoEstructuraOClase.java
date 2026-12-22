@@ -3,12 +3,9 @@ package org.giov.ast.nodos.declaraciones;
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoSentencia;
 import org.giov.semantico.ColeccionContext;
+import org.giov.semantico.ScopeSemantico;
 import org.giov.sym.Simbolo;
-import org.giov.tipos.CategoriaTipo;
-import org.giov.tipos.Clase;
-import org.giov.tipos.Estructura;
-import org.giov.tipos.Tipo;
-import org.giov.tipos.TipoCompuesto;
+import org.giov.tipos.*;
 import org.giov.utils.Posicion;
 
 import java.util.ArrayList;
@@ -41,7 +38,21 @@ public class NodoEstructuraOClase extends NodoSentencia {
         this.metodos = listaInmutable(metodos);
     }
 
-    public String getNombre() { return nombre; }
+    public String getNombre() {
+        return nombre;
+    }
+
+    public List<NodoDeclaracionVar> getAtributos() {
+        return atributos;
+    }
+
+    public List<NodoFuncion> getConstructores() {
+        return constructores;
+    }
+
+    public List<NodoFuncion> getMetodos() {
+        return metodos;
+    }
 
     public TipoCompuesto predeclararTipo(ColeccionContext ctx) {
         if (ctx.tablaTipos().get(nombre) != null) {
@@ -69,8 +80,7 @@ public class NodoEstructuraOClase extends NodoSentencia {
         if (tipo == null) return;
         configurarSuperClase(ctx, tipo);
 
-        ctx.tablaSimbolos().entrarScope(nombre);
-        try {
+        try (ScopeSemantico scope = ctx.abrirScope(nombre)) {
             for (NodoDeclaracionVar atributo : atributos) {
                 Tipo campo = atributo.tipoResuelto(ctx);
                 Simbolo simboloAtributo = crearSimboloAtributo(tipo, atributo, campo);
@@ -90,8 +100,6 @@ public class NodoEstructuraOClase extends NodoSentencia {
                 tipo.registrarMetodo(metodo.recolectarComoMiembro(
                         ctx, identificadorClase(tipo), paqueteDeArchivo()));
             }
-        } finally {
-            ctx.tablaSimbolos().salirScope();
         }
     }
 
@@ -133,45 +141,53 @@ public class NodoEstructuraOClase extends NodoSentencia {
         Clase claseActual = tipoDeclarado instanceof Clase clase ? clase : null;
         if (claseActual != null) ctx.entrarClase(claseActual);
         try {
-            ctx.tablaSimbolos().entrarScope(nombre);
-            try {
-                if (claseActual != null) {
-                    for (String nombreCampo : claseActual.nombresCampos()) {
-                        Simbolo simbolo = claseActual.buscarSimboloCampo(nombreCampo);
-                        if (simbolo != null) ctx.tablaSimbolos().insertar(nombreCampo, simbolo);
-                    }
-                }
-                String claseDeclarante = claseActual == null ? null : claseActual.getIdentificador();
-                String paqueteDeclarante = claseActual == null
-                        ? paqueteDeArchivo() : claseActual.getPaquete();
-                for (NodoFuncion metodo : metodos) {
-                    if (metodo != null) metodo.recolectarComoMiembro(ctx,
-                            claseDeclarante, paqueteDeclarante);
-                }
-                if (claseActual != null && claseActual.getSuperClase() != null) {
-                    for (String nombreMetodo : claseActual.getSuperClase().nombresMetodos()) {
-                        for (Simbolo metodo : claseActual.getSuperClase().buscarMetodos(nombreMetodo)) {
-                            ctx.tablaSimbolos().insertarFuncion(nombreMetodo, metodo);
-                        }
-                    }
-                }
-                for (NodoDeclaracionVar atributo : atributos) {
-                    if (atributo != null) atributo.analizarSemantica(ctx);
-                }
-                for (NodoFuncion constructor : constructores) {
-                    if (constructor != null) constructor.analizarSemantica(ctx);
-                }
-                for (NodoFuncion metodo : metodos) {
-                    if (metodo != null) metodo.analizarSemantica(ctx);
-                }
-            } finally {
-                ctx.tablaSimbolos().salirScope();
+            try (ScopeSemantico scope = ctx.abrirScope(nombre)) {
+                insertarCamposHeredados(ctx, claseActual);
+                insertarMetodosEnScope(ctx, claseActual);
+                analizarMiembros(ctx);
             }
         } finally {
             if (claseActual != null) ctx.salirClase();
         }
 
         return registrarTipo(ctx, tipoDeclarado == null ? ctx.error() : tipoDeclarado);
+    }
+
+    private void insertarCamposHeredados(ColeccionContext ctx, Clase claseActual) {
+        if (claseActual == null) return;
+        for (String nombreCampo : claseActual.nombresCampos()) {
+            Simbolo simbolo = claseActual.buscarSimboloCampo(nombreCampo);
+            if (simbolo != null) ctx.tablaSimbolos().insertar(nombreCampo, simbolo);
+        }
+    }
+
+    private void insertarMetodosEnScope(ColeccionContext ctx, Clase claseActual) {
+        String claseDeclarante = claseActual == null ? null : claseActual.getIdentificador();
+        String paqueteDeclarante = claseActual == null
+                ? paqueteDeArchivo() : claseActual.getPaquete();
+        for (NodoFuncion metodo : metodos) {
+            if (metodo != null) {
+                metodo.recolectarComoMiembro(ctx, claseDeclarante, paqueteDeclarante);
+            }
+        }
+        if (claseActual == null || claseActual.getSuperClase() == null) return;
+        for (String nombreMetodo : claseActual.getSuperClase().nombresMetodos()) {
+            for (Simbolo metodo : claseActual.getSuperClase().buscarMetodos(nombreMetodo)) {
+                ctx.tablaSimbolos().insertarFuncion(nombreMetodo, metodo);
+            }
+        }
+    }
+
+    private void analizarMiembros(ColeccionContext ctx) {
+        for (NodoDeclaracionVar atributo : atributos) {
+            if (atributo != null) atributo.analizarSemantica(ctx);
+        }
+        for (NodoFuncion constructor : constructores) {
+            if (constructor != null) constructor.analizarSemantica(ctx);
+        }
+        for (NodoFuncion metodo : metodos) {
+            if (metodo != null) metodo.analizarSemantica(ctx);
+        }
     }
 
     @Override

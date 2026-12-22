@@ -3,6 +3,7 @@ package org.giov.ast.nodos.declaraciones;
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoSentencia;
 import org.giov.semantico.ColeccionContext;
+import org.giov.semantico.ScopeSemantico;
 import org.giov.sym.ModificadorAcceso;
 import org.giov.sym.Simbolo;
 import org.giov.tipos.Clase;
@@ -43,9 +44,21 @@ public class NodoFuncion extends NodoAST {
         this.tieneOverride = tieneOverride;
     }
 
-    public String getNombre() { return nombre; }
-    public List<NodoParametro> getParametros() { return parametros; }
-    public List<NodoSentencia> getBloque() { return bloque; }
+    public String getNombre() {
+        return nombre;
+    }
+
+    public String getTipoReturn() {
+        return tipoReturn;
+    }
+
+    public List<NodoParametro> getParametros() {
+        return parametros;
+    }
+
+    public List<NodoSentencia> getBloque() {
+        return bloque;
+    }
 
     @Override
     public void recolectar(ColeccionContext ctx) {
@@ -55,18 +68,13 @@ public class NodoFuncion extends NodoAST {
     public void recolectar(ColeccionContext ctx, boolean esMain) {
         Simbolo simboloBase = crearSimbolo(ctx);
         Simbolo simbolo = esMain ? Simbolo.fMain(nombre) : simboloBase;
-        if (!ctx.tablaSimbolos().insertar(nombre, simbolo)) {
+        boolean insertado = esMain
+                ? ctx.tablaSimbolos().insertar(nombre, simbolo)
+                : ctx.tablaSimbolos().insertarFuncion(nombre, simbolo);
+        if (!insertado) {
             ctx.reportar(this, "Símbolo duplicado: " + nombre);
         }
         recolectarCuerpo(ctx, simboloBase);
-    }
-
-    /**
-     * Recolecta un método o constructor de una clase permitiendo sobrecargas
-     * con distinta lista de tipos de parámetros.
-     */
-    public Simbolo recolectarComoMiembro(ColeccionContext ctx) {
-        return recolectarComoMiembro(ctx, null, null);
     }
 
     public Simbolo recolectarComoMiembro(ColeccionContext ctx, String claseDeclarante,
@@ -104,8 +112,7 @@ public class NodoFuncion extends NodoAST {
         Tipo tipoRetorno = ctx.resolverTipo(this, retorno);
         if (tieneOverride) validarOverride(ctx, tipoRetorno);
 
-        ctx.tablaSimbolos().entrarScope(nombre);
-        try {
+        try (ScopeSemantico scope = ctx.abrirScope(nombre)) {
             ctx.entrarRetorno(tipoRetorno);
             try {
                 for (NodoParametro parametro : parametros) {
@@ -118,12 +125,11 @@ public class NodoFuncion extends NodoAST {
             } finally {
                 ctx.salirRetorno();
             }
-        } finally {
-            ctx.tablaSimbolos().salirScope();
         }
 
         return registrarTipo(ctx, tipoRetorno);
     }
+
 
     private void validarOverride(ColeccionContext ctx, Tipo tipoRetorno) {
         var claseActual = ctx.claseActual();

@@ -1,5 +1,6 @@
 package org.giov.ui;
 
+import com.formdev.flatlaf.extras.FlatSVGIcon;
 import org.giov.api.EditorComponent;
 import org.giov.api.IdeContext;
 import org.giov.ast.NodoProyecto;
@@ -10,26 +11,31 @@ import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ErrorReporter;
 import org.giov.sym.TablaSimbolos;
 import org.giov.tipos.TablaTipos;
+import org.giov.ui.components.BotonesEstilo;
 import org.giov.ui.components.EditorTabbedPane;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.TreeCellRenderer;
 import java.awt.*;
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 
 public class IdeView {
 
     private final IdeContext context = new IdeContext();
     private final ConsolePanel consola = new ConsolePanel();
-    private final org.giov.ui.components.EditorTabbedPane editores;
+    private final EditorTabbedPane editores;
     private final FileTreePanel explorador;
-    private final EastToolWindowBar barraLateral = new EastToolWindowBar();
     private final TablaTiposPanel panelTipos = new TablaTiposPanel();
     private final TablaSimbolosPanel panelSimbolos = new TablaSimbolosPanel();
+    private final TablaErroresReport tablaErrores = new TablaErroresReport();
     private final JFrame frame;
     private Path raizProyecto = Path.of(".").toAbsolutePath();
 
@@ -37,21 +43,29 @@ public class IdeView {
         editores = new EditorTabbedPane(context);
         StatusBar barraEstado = new StatusBar(context);
 
+        // se ejecuta después del listener interno de EditorTabbedPane,
+        // por lo que el editor ya existe cuando instalamos el resaltado
         context.addFileOpenListener(path -> {
             EditorComponent editor = editores.openFile(path);
-            // resaltado de sintaxis
+            SwingUtilities.invokeLater(() -> instalarResaltado(editor));
         });
 
         explorador = new FileTreePanel(context);
+        instalarIconosArchivos(explorador);
         explorador.setRoot(raizProyecto);
         explorador.collapseAll();
+        explorador.setAutoExpand(true);
 
-        barraLateral.addToolWindow("tipos", "Tabla de Tipos", iconoTexto("T"), panelTipos)
-                .addToolWindow("simbolos", "Tabla de Símbolos", iconoTexto("S"), panelSimbolos)
-                .setExpandedWidth(480);
+        Icon iconoTipos = new FlatSVGIcon("icons/tipos.svg", 24, 24);
+        Icon iconoSimbolos = new FlatSVGIcon("icons/simbolos.svg", 24, 24);
+        Icon iconoCuadruplas = new FlatSVGIcon("icons/cuadruplas.svg", 24, 24);
+        EastToolWindowBar barraLateral = new EastToolWindowBar();
+        barraLateral.addToolWindow("tipos", "Tabla de Tipos", iconoTipos, panelTipos)
+                .addToolWindow("símbolos", "Tabla de Símbolos", iconoSimbolos, panelSimbolos)
+                .setExpandedWidth(600);
 
-        BottomDockPanel inferior = new BottomDockPanel()
-                .addPanel("consola", "Consola", null, consola);
+        BottomDockPanel inferior = new BottomDockPanel().addPanel("consola", "Consola", null, consola);
+        inferior.addPanel("errores", "Reporte", null, tablaErrores);
 
         frame = new IdeLayoutBuilder("Code IDE")
                 .toolBar(crearToolBar())
@@ -63,30 +77,50 @@ public class IdeView {
                 .build();
     }
 
-    private Icon iconoTexto(String texto) {
-        return new Icon() {
-            @Override
-            public void paintIcon(Component c, Graphics g, int x, int y) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                g2.setColor(c.getForeground());
-                g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
-                FontMetrics fm = g2.getFontMetrics();
-                int tx = x + (getIconWidth() - fm.stringWidth(texto)) / 2;
-                int ty = y + (getIconHeight() - fm.getHeight()) / 2 + fm.getAscent();
-                g2.drawString(texto, tx, ty);
-                g2.dispose();
+    private void instalarIconosArchivos(Component componente) {
+        if (componente instanceof JTree tree) {
+            TreeCellRenderer rendererOriginal = tree.getCellRenderer();
+            tree.setCellRenderer((arbol, valor, seleccionado, expandido, hoja, fila, tieneFoco) -> {
+                Component celda = rendererOriginal.getTreeCellRendererComponent(arbol, valor, seleccionado, expandido, hoja, fila, tieneFoco);
+                if (celda instanceof JLabel etiqueta) {
+                    if (fila == 0) {
+                        etiqueta.setIcon(iconoFolder);
+                    } else if (valor instanceof DefaultMutableTreeNode nodo && nodo.getUserObject() instanceof File archivo) {
+                        Icon icono = archivo.isDirectory() ? iconoFolder : iconoArchivo(archivo);
+                        if (icono != null) etiqueta.setIcon(icono);
+                    }
+                }
+                return celda;
+            });
+            return;
+        }
+        if (componente instanceof Container contenedor) {
+            for (Component hijo : contenedor.getComponents()) {
+                instalarIconosArchivos(hijo);
             }
+        }
+    }
 
-            @Override
-            public int getIconWidth() {
-                return 16;
+    private void instalarResaltado(EditorComponent editor) {
+        if (!(editor instanceof JComponent component)) return;
+        for (Component c : component.getComponents()) {
+            if (c instanceof JScrollPane scroll
+                    && scroll.getViewport().getView() instanceof
+                    JTextPane pane) {
+                ResaltadorSintaxis.instalar(pane, editor.getFilePath());
             }
+        }
+    }
 
-            @Override
-            public int getIconHeight() {
-                return 16;
-            }
+    private Icon iconoArchivo(File archivo) {
+        String nombre = archivo.getName();
+        int punto = nombre.lastIndexOf('.');
+        if (punto < 0) return null;
+        return switch (nombre.substring(punto).toLowerCase(Locale.ROOT)) {
+            case ".pig" -> iconoPig;
+            case ".y" -> iconoYlang;
+            case ".z" -> iconoZetariano;
+            default -> null;
         };
     }
 
@@ -94,19 +128,19 @@ public class IdeView {
         JToolBar barra = new JToolBar();
         barra.setFloatable(false);
 
-        JButton abrir = new JButton("Abrir");
+        JButton abrir = BotonesEstilo.crear("Abrir", BotonesEstilo.PASTEL_NEUTRO, BotonesEstilo.TEXTO_NEUTRO);
         abrir.setToolTipText("Abre un archivo desde disco");
         abrir.addActionListener(e -> abrirArchivo());
 
-        JButton analizar = new JButton("Analizar");
+        JButton analizar = BotonesEstilo.crear("Analizar", BotonesEstilo.PASTEL_VERDE, BotonesEstilo.TEXTO_VERDE);
         analizar.setToolTipText("Análisis Semántico");
         analizar.addActionListener(e -> recolectar());
 
-        JButton guardar = new JButton("Guardar");
+        JButton guardar = BotonesEstilo.crear("Guardar", BotonesEstilo.PASTEL_AMBAR, BotonesEstilo.TEXTO_AMBAR);
         guardar.setToolTipText("Guarda el archivo activo en disco");
         guardar.addActionListener(e -> guardar());
 
-        JButton limpiar = new JButton("Limpiar");
+        JButton limpiar = BotonesEstilo.crear("Limpiar", BotonesEstilo.PASTEL_CORAL, BotonesEstilo.TEXTO_CORAL);
         limpiar.setToolTipText("Limpia la consola de salida");
         limpiar.addActionListener(e -> consola.clear());
 
@@ -146,8 +180,7 @@ public class IdeView {
         JFileChooser selector = new JFileChooser(Path.of(".").toAbsolutePath().toFile());
         selector.setDialogTitle("Abrir archivo o Proyecto");
         selector.setFileSelectionMode(JFileChooser.FILES_AND_DIRECTORIES);
-        selector.setFileFilter(new FileNameExtensionFilter(
-                "PigLatin (*.pig)", "pig", "y", "z"));
+        selector.setFileFilter(new FileNameExtensionFilter("PigLatin (*.pig)", "pig", "y", "z"));
         if (selector.showOpenDialog(frame) != JFileChooser.APPROVE_OPTION) return;
 
         Path ruta = selector.getSelectedFile().toPath();
@@ -182,6 +215,7 @@ public class IdeView {
         EditorComponent editor = editorActivo();
         if (editor == null) return;
         consola.clear();
+        tablaErrores.setErrores(List.of());
         context.statusChanged("Analizando....");
         Path ruta = rutaParaAnalizar(editor);
         if (ruta == null) {
@@ -199,15 +233,18 @@ public class IdeView {
             List<FilaTipo> filasTipos = ctx.tablaTipos().aFilaDeTabla();
             panelTipos.setFilas(filasTipos);
             panelSimbolos.setFilas(ctx.tablaSimbolos().aFilaDeTabla());
-            barraLateral.open("tipos");
 
-            if (ctx.errores().hayErrores()) {
-                for (String error : ctx.errores().getErrores()) {
+            List<String> erroresEncontrados = ctx.errores().getErrores();
+            tablaErrores.setErrores(erroresEncontrados);
+            if (!erroresEncontrados.isEmpty()) {
+                for (String error : erroresEncontrados) {
                     consola.append(error + "\n");
                 }
             }
         } catch (IOException e) {
-            consola.append("Error al cargar el proyecto: " + e.getMessage() + "\n");
+            String mensaje = "Error al cargar el proyecto: " + e.getMessage();
+            consola.append(mensaje + "\n");
+            tablaErrores.setErrores(List.of("[ERROR] " + mensaje));
             context.statusChanged("Error al analizar");
             return;
         }
@@ -217,4 +254,10 @@ public class IdeView {
     public void mostrar() {
         frame.setVisible(true);
     }
+
+
+    private final Icon iconoPig = new FlatSVGIcon("icons/pig.svg", 16, 16);
+    private final Icon iconoYlang = new FlatSVGIcon("icons/ylang.svg", 16, 16);
+    private final Icon iconoZetariano = new FlatSVGIcon("icons/zetariano.svg", 16, 16);
+    private final Icon iconoFolder = new FlatSVGIcon("icons/folder.svg", 16, 16);
 }

@@ -42,6 +42,10 @@ public abstract class Tipo {
         return false;
     }
 
+    public boolean esVoid() {
+        return categoriaTipo == CategoriaTipo.VOID;
+    }
+
     public boolean esCompuesto() {
         return false;
     }
