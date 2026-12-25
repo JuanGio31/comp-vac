@@ -13,6 +13,8 @@ public class YIndentLexer extends LanguajeYLexer {
     private final LinkedList<Token> tokenQueue = new LinkedList<>();
     private final Deque<Integer> indentStack = new ArrayDeque<>();
     private int lastTokenType = Token.INVALID_TYPE;
+    private boolean lineaActualTieneCodigo;
+    private boolean ignorarSaltoDespuesComentario;
 
     /** Inicializa el lexer y establece el nivel base de indentación. */
     public YIndentLexer(CharStream input) {
@@ -48,23 +50,24 @@ public class YIndentLexer extends LanguajeYLexer {
             int lastNewline = text.lastIndexOf('\n');
             String spaces = text.substring(lastNewline + 1);
 
-            if (_input.LA(1) == IntStream.EOF) {
+            if (_input.LA(1) == IntStream.EOF && !ignorarSaltoDespuesComentario) {
                 return trackToken(next);
             }
 
             int indent = countIndent(spaces);
-            int currentIndent = indentStack.peek();
+            boolean siguienteLineaEsComentario = empiezaComentario();
+
+            if (ignorarSaltoDespuesComentario) {
+                ignorarSaltoDespuesComentario = false;
+                if (!siguienteLineaEsComentario) {
+                    agregarCambiosIndentacion(indent, next);
+                }
+                return tokenQueue.isEmpty() ? nextToken() : trackToken(tokenQueue.poll());
+            }
 
             tokenQueue.add(next); // Mantener el NEWLINE para cerrar la sentencia anterior
-
-            if (indent > currentIndent) {
-                indentStack.push(indent);
-                tokenQueue.add(createToken(LanguajeYLexer.INDENT, "<INDENT>", next));
-            } else if (indent < currentIndent) {
-                while (!indentStack.isEmpty() && indentStack.peek() > indent) {
-                    indentStack.pop();
-                    tokenQueue.add(createToken(LanguajeYLexer.DEDENT, "<DEDENT>", next));
-                }
+            if (!siguienteLineaEsComentario) {
+                agregarCambiosIndentacion(indent, next);
             }
             return trackToken(tokenQueue.poll());
         }
@@ -74,10 +77,40 @@ public class YIndentLexer extends LanguajeYLexer {
 
     /** Registra el tipo del token y lo devuelve. */
     private Token trackToken(Token token) {
-        if (token.getChannel() == Token.DEFAULT_CHANNEL && token.getType() != Token.EOF) {
-            lastTokenType = token.getType();
+        if (token.getChannel() == Token.DEFAULT_CHANNEL) {
+            if (token.getType() == LanguajeYLexer.NEWLINE) {
+                lineaActualTieneCodigo = false;
+            } else if (token.getType() != LanguajeYLexer.INDENT
+                    && token.getType() != LanguajeYLexer.DEDENT
+                    && token.getType() != Token.EOF) {
+                lineaActualTieneCodigo = true;
+            }
+            if (token.getType() != Token.EOF) {
+                lastTokenType = token.getType();
+            }
+        } else if (token.getType() == LanguajeYLexer.COMMENT
+                || token.getType() == LanguajeYLexer.LINE_COMMENT) {
+            ignorarSaltoDespuesComentario = !lineaActualTieneCodigo;
         }
         return token;
+    }
+
+    private boolean empiezaComentario() {
+        return _input.LA(1) == '/' && _input.LA(2) == '/'
+                || _input.LA(1) == '#' && _input.LA(2) == '#';
+    }
+
+    private void agregarCambiosIndentacion(int indent, Token base) {
+        int currentIndent = indentStack.peek();
+        if (indent > currentIndent) {
+            indentStack.push(indent);
+            tokenQueue.add(createToken(LanguajeYLexer.INDENT, "<INDENT>", base));
+        } else if (indent < currentIndent) {
+            while (!indentStack.isEmpty() && indentStack.peek() > indent) {
+                indentStack.pop();
+                tokenQueue.add(createToken(LanguajeYLexer.DEDENT, "<DEDENT>", base));
+            }
+        }
     }
 
     /** Calcula la indentación, contando cada tabulación como cuatro espacios. */

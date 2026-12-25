@@ -1,41 +1,176 @@
 package org.giov.ui;
 
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
+import javax.swing.RowFilter;
+import javax.swing.SwingUtilities;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.AbstractTableModel;
+import javax.swing.table.TableCellRenderer;
+import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class TablaErroresReport extends JPanel {
+    private static final String TODOS_LOS_ARCHIVOS = "Todos los archivos";
+    private static final String TODOS_LOS_TIPOS = "Todos los tipos";
+    private static final String SIN_ARCHIVO = "(sin archivo)";
     private final Modelo modelo = new Modelo();
     private final JTable tabla = new JTable(modelo);
+    private final JComboBox<String> filtroArchivo = new JComboBox<>();
+    private final JComboBox<String> filtroTipo = new JComboBox<>();
+    private final TableRowSorter<Modelo> ordenador = new TableRowSorter<>(modelo);
 
     public TablaErroresReport() {
         super(new BorderLayout());
         tabla.setFillsViewportHeight(true);
         tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabla.setAutoCreateRowSorter(true);
-        tabla.getColumnModel().getColumn(2).setPreferredWidth(180);
-        tabla.getColumnModel().getColumn(4).setPreferredWidth(120);
-        tabla.getColumnModel().getColumn(5).setPreferredWidth(120);
+        tabla.setRowSorter(ordenador);
+        tabla.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
+        tabla.setRowHeight(24);
+        configurarAnchoColumna(0, 48, 40);
+        configurarAnchoColumna(1, 90, 75);
+        configurarAnchoColumna(2, 100, 85);
+        configurarAnchoColumna(3, 170, 110);
+        configurarAnchoColumna(4, 55, 45);
+        configurarAnchoColumna(5, 65, 50);
+        configurarAnchoColumna(6, 520, 280);
+        tabla.getColumnModel().getColumn(6).setCellRenderer(new DescriptionRenderer());
+        tabla.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                SwingUtilities.invokeLater(TablaErroresReport.this::ajustarAlturaFilas);
+            }
+        });
+        add(crearFiltros(), BorderLayout.NORTH);
         add(new JScrollPane(tabla), BorderLayout.CENTER);
+    }
+
+    private JPanel crearFiltros() {
+        JPanel filtros = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 5));
+        filtroArchivo.addItem(TODOS_LOS_ARCHIVOS);
+        filtroTipo.addItem(TODOS_LOS_TIPOS);
+        filtroArchivo.setPreferredSize(new Dimension(260, 28));
+        filtroTipo.setPreferredSize(new Dimension(200, 28));
+        filtroArchivo.addActionListener(e -> aplicarFiltros());
+        filtroTipo.addActionListener(e -> aplicarFiltros());
+        filtros.add(new JLabel("Archivo:"));
+        filtros.add(filtroArchivo);
+        filtros.add(new JLabel("Tipo:"));
+        filtros.add(filtroTipo);
+        return filtros;
+    }
+
+    private void configurarAnchoColumna(int indice, int preferido, int minimo) {
+        var columna = tabla.getColumnModel().getColumn(indice);
+        columna.setMinWidth(minimo);
+        columna.setPreferredWidth(preferido);
+    }
+
+    private void ajustarAlturaFilas() {
+        int columnaDescripcion = 6;
+        int ancho = tabla.getColumnModel().getColumn(columnaDescripcion).getWidth();
+        if (ancho <= 0) return;
+        for (int fila = 0; fila < tabla.getRowCount(); fila++) {
+            Component componente = tabla.prepareRenderer(
+                    tabla.getCellRenderer(fila, columnaDescripcion), fila, columnaDescripcion);
+            componente.setSize(new Dimension(ancho, Integer.MAX_VALUE));
+            tabla.setRowHeight(fila, Math.max(24, componente.getPreferredSize().height));
+        }
     }
 
     public void setErrores(List<String> errores) {
         modelo.setErrores(errores);
+        actualizarOpcionesFiltros();
+        aplicarFiltros();
+        SwingUtilities.invokeLater(this::ajustarAlturaFilas);
     }
 
     JTable getTabla() {
         return tabla;
     }
 
+    JComboBox<String> getFiltroArchivo() {
+        return filtroArchivo;
+    }
+
+    JComboBox<String> getFiltroTipo() {
+        return filtroTipo;
+    }
+
+    private void actualizarOpcionesFiltros() {
+        filtroArchivo.removeAllItems();
+        filtroArchivo.addItem(TODOS_LOS_ARCHIVOS);
+        for (String archivo : modelo.archivos()) {
+            filtroArchivo.addItem(archivo);
+        }
+        filtroArchivo.setSelectedIndex(0);
+
+        filtroTipo.removeAllItems();
+        filtroTipo.addItem(TODOS_LOS_TIPOS);
+        for (String tipo : modelo.tipos()) {
+            filtroTipo.addItem(tipo);
+        }
+        filtroTipo.setSelectedIndex(0);
+    }
+
+    private void aplicarFiltros() {
+        String archivoSeleccionado = (String) filtroArchivo.getSelectedItem();
+        String tipoSeleccionado = (String) filtroTipo.getSelectedItem();
+        ordenador.setRowFilter(new RowFilter<>() {
+            @Override
+            public boolean include(Entry<? extends Modelo, ? extends Integer> entry) {
+                String archivo = entry.getStringValue(3);
+                String tipo = entry.getStringValue(1);
+                boolean coincideArchivo = TODOS_LOS_ARCHIVOS.equals(archivoSeleccionado)
+                        || SIN_ARCHIVO.equals(archivoSeleccionado) && archivo.isBlank()
+                        || archivoSeleccionado != null && archivoSeleccionado.equals(archivo);
+                boolean coincideTipo = TODOS_LOS_TIPOS.equals(tipoSeleccionado)
+                        || tipoSeleccionado != null && tipoSeleccionado.equals(tipo);
+                return coincideArchivo && coincideTipo;
+            }
+        });
+        SwingUtilities.invokeLater(this::ajustarAlturaFilas);
+    }
+
+    private static class DescriptionRenderer extends JTextArea implements TableCellRenderer {
+        private DescriptionRenderer() {
+            setLineWrap(true);
+            setWrapStyleWord(true);
+            setOpaque(true);
+            setBorder(new EmptyBorder(3, 5, 3, 5));
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                                                       boolean hasFocus, int row, int column) {
+            setText(value == null ? "" : value.toString());
+            setFont(table.getFont());
+            setForeground(isSelected ? table.getSelectionForeground() : table.getForeground());
+            setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
+            return this;
+        }
+    }
+
     private static class Modelo extends AbstractTableModel {
         private static final Pattern CABECERA = Pattern.compile("^\\[([^]]*)]\\s*(.*)$");
+        private static final Pattern TIPO_DESCRIPCION = Pattern.compile(
+                "^(?:Error\\s+)?(léxico|lexico|sintáctico|sintactico|semántico|semantico):\\s*",
+                Pattern.CASE_INSENSITIVE);
         private static final Pattern UBICACION = Pattern.compile("^\\{(\\d+),\\s*(\\d+)}$");
         private static final String[] COLUMNAS = {
                 "N.º", "Tipo", "Lenguaje", "Archivo", "Fila", "Columna", "Descripción"
@@ -80,6 +215,31 @@ public class TablaErroresReport extends JPanel {
                 default -> fila.descripcion();
             };
         }
+
+        List<String> archivos() {
+            TreeSet<String> archivos = new TreeSet<>();
+            boolean hayErroresSinArchivo = false;
+            for (FilaError fila : filas) {
+                if (fila.archivo().isBlank()) {
+                    hayErroresSinArchivo = true;
+                } else {
+                    archivos.add(fila.archivo());
+                }
+            }
+            if (hayErroresSinArchivo) {
+                archivos.add(SIN_ARCHIVO);
+            }
+            return List.copyOf(archivos);
+        }
+
+        List<String> tipos() {
+            return filas.stream()
+                    .map(FilaError::tipo)
+                    .filter(tipo -> !tipo.isBlank())
+                    .distinct()
+                    .sorted()
+                    .toList();
+        }
     }
 
     private record FilaError(String tipo, String lenguaje, String archivo, String linea,
@@ -88,11 +248,25 @@ public class TablaErroresReport extends JPanel {
             String texto = error == null ? "" : error;
             Matcher cabecera = Modelo.CABECERA.matcher(texto);
             if (!cabecera.matches()) {
-                return new FilaError("ERROR", "", "", "", "", texto);
+                return new FilaError("General", "", "", "", "", texto);
             }
 
             String[] partes = cabecera.group(1).split("\\|", -1);
-            String tipo = partes.length == 0 || partes[0].isBlank() ? "ERROR" : partes[0];
+            String tipoCabecera = partes.length == 0 ? "" : partes[0];
+            String descripcion = cabecera.group(2);
+            Matcher tipoDescripcion = Modelo.TIPO_DESCRIPCION.matcher(descripcion);
+            String tipo;
+            if (tipoDescripcion.find()) {
+                tipo = normalizarTipo(tipoDescripcion.group(1));
+                descripcion = descripcion.substring(tipoDescripcion.end());
+            } else {
+                tipo = normalizarTipo(tipoCabecera);
+                if (tipo == null) {
+                    tipo = tipoCabecera.equalsIgnoreCase("ERROR")
+                            && !descripcion.startsWith("Error al cargar el proyecto")
+                            ? "Semántico" : "General";
+                }
+            }
             String lenguaje = "";
             String archivo = "";
             String linea = "";
@@ -117,7 +291,16 @@ public class TablaErroresReport extends JPanel {
                     }
                 }
             }
-            return new FilaError(tipo, lenguaje, archivo, linea, columna, cabecera.group(2));
+            return new FilaError(tipo, lenguaje, archivo, linea, columna, descripcion);
+        }
+
+        private static String normalizarTipo(String tipo) {
+            return switch (tipo.trim().toLowerCase(java.util.Locale.ROOT)) {
+                case "léxico", "lexico", "error léxico", "error lexico" -> "Léxico";
+                case "sintáctico", "sintactico", "error sintáctico", "error sintactico" -> "Sintáctico";
+                case "semántico", "semantico", "error semántico", "error semantico" -> "Semántico";
+                default -> null;
+            };
         }
 
         private static boolean esLenguaje(String valor) {

@@ -67,7 +67,6 @@ public class NodoPara extends NodoSentencia {
         return registrarTipo(ctx, ctx.voidType());
     }
 
-
     @Override
     public List<NodoAST> hijos() {
         List<NodoAST> resultado = new ArrayList<>();

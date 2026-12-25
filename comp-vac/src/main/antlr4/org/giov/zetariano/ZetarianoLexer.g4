@@ -1,6 +1,8 @@
 lexer grammar ZetarianoLexer;
 
 // keywords
+PACKAGE: 'package';
+IMPORT: 'import';
 PUBLIC          : 'public' ;
 PRIVATE         : 'private' ;
 PROTECTED       : 'protected' ;

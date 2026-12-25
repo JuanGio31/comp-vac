@@ -6,6 +6,8 @@ tokens {
 }
 
 // keywords
+PACKAGE: 'package';
+IMPORT: 'import';
 SEC_ESTRUCTURAS: '%estructuras';
 SEC_FUNCIONES: '%funciones';
 ESTRUCTURA: 'estructura';

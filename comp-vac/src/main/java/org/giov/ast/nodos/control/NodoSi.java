@@ -3,6 +3,7 @@ package org.giov.ast.nodos.control;
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.NodoSentencia;
+import org.giov.ir.Generador3CD;
 import org.giov.semantico.ColeccionContext;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;

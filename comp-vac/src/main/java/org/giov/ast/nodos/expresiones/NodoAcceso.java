@@ -14,13 +14,6 @@ import java.util.List;
 import java.util.Objects;
 
 public class NodoAcceso extends NodoExpresion {
-    public enum FormaAcceso {
-        IDENTIFICADOR,
-        LLAMADA_GLOBAL,
-        MIEMBRO,
-        INDICE,
-        LLAMADA_ENCADENADA
-    }
 
     private final FormaAcceso forma;
     private final NodoExpresion base;
@@ -183,5 +176,13 @@ public class NodoAcceso extends NodoExpresion {
         resultado.addAll(indices);
         resultado.addAll(argsLlamada);
         return List.copyOf(resultado);
+    }
+
+    public enum FormaAcceso {
+        IDENTIFICADOR,
+        INDICE,
+        LLAMADA_ENCADENADA,
+        LLAMADA_GLOBAL,
+        MIEMBRO
     }
 }

@@ -6,8 +6,6 @@ import org.giov.semantico.ScopeSemantico;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 public abstract class NodoAST {
@@ -49,7 +47,7 @@ public abstract class NodoAST {
      */
     protected static void analizarEnScope(ColeccionContext ctx, String nombre,
                                           List<? extends NodoAST> nodos) {
-        try (ScopeSemantico scope = ctx.abrirScope(nombre)) {
+        try (ScopeSemantico ignored = ctx.abrirScope(nombre)) {
             analizarLista(ctx, nodos);
         }
     }
@@ -65,12 +63,21 @@ public abstract class NodoAST {
 
     public abstract Tipo analizarSemantica(ColeccionContext ctx);
 
-
     /**
      * Devuelve los nodos hijos directos de este nodo en el orden de sus campos.
      * La lista es inmutable y no contiene elementos nulos
      */
     public abstract List<NodoAST> hijos();
+
+    /**
+     * Devuelve una copia inmutable de la lista. Si la lista es {@code null} se
+     * devuelve una lista vacía inmutable, de modo que los nodos nunca expongan
+     * una lista {@code null}. Se conservan los elementos {@code null} que la
+     * lista original pudiera contener (p. ej. dimensiones sin tamaño).
+     */
+    protected static <T> List<T> listaInmutable(List<T> lista) {
+        return lista == null ? List.of() : List.copyOf(lista);
+    }
 
     public int getLinea() {
         return posicion.linea();
@@ -82,15 +89,5 @@ public abstract class NodoAST {
 
     public Posicion pos() {
         return posicion;
-    }
-
-    /**
-     * Devuelve una copia inmutable de la lista. Si la lista es {@code null} se
-     * devuelve una lista vacía inmutable, de modo que los nodos nunca expongan
-     * una lista {@code null}. Se conservan los elementos {@code null} que la
-     * lista original pudiera contener (p. ej. dimensiones sin tamaño).
-     */
-    protected static <T> List<T> listaInmutable(List<T> lista) {
-        return lista == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(lista));
     }
 }

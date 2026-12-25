@@ -42,6 +42,10 @@ public class NodoEstructuraOClase extends NodoSentencia {
         return nombre;
     }
 
+    public String getNombreSuperClase() {
+        return nombreSuperClase;
+    }
+
     public List<NodoDeclaracionVar> getAtributos() {
         return atributos;
     }

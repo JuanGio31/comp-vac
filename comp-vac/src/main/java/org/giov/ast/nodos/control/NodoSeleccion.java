@@ -60,7 +60,6 @@ public class NodoSeleccion extends NodoSentencia {
         return registrarTipo(ctx, ctx.voidType());
     }
 
-
     private boolean esSelectorValido(Tipo tipo) {
         if (tipo == null) return false;
         String nombre = tipo.getNombre();

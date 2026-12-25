@@ -5,7 +5,19 @@ options {
 }
 
 programa
-    : definicionClase EOF
+    : packageDeclaration importDeclaration* definicionClase EOF
+    ;
+
+packageDeclaration
+    : PACKAGE rutaImportacion PUNTO_COMA
+    ;
+
+importDeclaration
+    : IMPORT rutaImportacion (PUNTO MULT)? PUNTO_COMA
+    ;
+
+rutaImportacion
+    : ID (PUNTO ID)*
     ;
 
 definicionClase

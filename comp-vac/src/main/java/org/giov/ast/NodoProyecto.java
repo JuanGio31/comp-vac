@@ -4,17 +4,22 @@ import org.giov.ast.nodos.declaraciones.NodoDeclaracionVar;
 import org.giov.ast.nodos.declaraciones.NodoEstructuraOClase;
 import org.giov.ast.nodos.declaraciones.NodoFuncion;
 import org.giov.semantico.ColeccionContext;
+import org.giov.semantico.ValidadorModulos;
 import org.giov.tipos.Tipo;
 import org.giov.tipos.TipoCompuesto;
 import org.giov.utils.Posicion;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 public class NodoProyecto extends NodoAST {
     private final List<NodoEstructuraOClase> tipos = new ArrayList<>();
     private final List<NodoDeclaracionVar> variablesGlobales = new ArrayList<>();
     private final List<NodoFuncion> funciones = new ArrayList<>();
+    private final Map<String, ModuloProyecto> modulos = new LinkedHashMap<>();
     private NodoFuncion funcionMain;
 
     public NodoProyecto() {
@@ -35,6 +40,21 @@ public class NodoProyecto extends NodoAST {
 
     public List<NodoFuncion> getFunciones() {
         return funciones;
+    }
+
+    public List<ModuloProyecto> getModulos() {
+        return List.copyOf(modulos.values());
+    }
+
+    public ModuloProyecto getModulo(String archivo) {
+        return modulos.get(archivo);
+    }
+
+    public void registrarModulo(ModuloProyecto modulo) {
+        Objects.requireNonNull(modulo);
+        if (modulos.putIfAbsent(modulo.getArchivo(), modulo) != null) {
+            throw new IllegalArgumentException("Ya existe un módulo para el archivo: " + modulo.getArchivo());
+        }
     }
 
     public NodoFuncion getFuncionMain() {
@@ -61,6 +81,7 @@ public class NodoProyecto extends NodoAST {
 
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {
+        new ValidadorModulos().validar(this, ctx.errores());
         for (NodoEstructuraOClase tipo : tipos) {
             if (tipo != null) tipo.analizarSemantica(ctx);
         }
