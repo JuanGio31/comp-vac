@@ -3,7 +3,7 @@ package org.giov.ast.nodos.control;
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.NodoSentencia;
-import org.giov.ir.Generador3CD;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
@@ -59,5 +59,38 @@ public class NodoSi extends NodoSentencia {
         resultado.addAll(ramaVerdadera);
         resultado.addAll(ramaFalsa);
         return List.copyOf(resultado);
+    }
+
+    @Override
+    public void generarCodigo(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        String cond = condicion.generarExpresion(generador);
+        if (ramaFalsa.isEmpty()) {
+            String lFin = generador.nuevaEtiqueta();
+            generador.emitirSiFalso(cond, lFin);
+            generarBloque(generador, ramaVerdadera);
+            generador.emitirEtiqueta(lFin);
+            return;
+        }
+        String lFalso = generador.nuevaEtiqueta();
+        String lFin = generador.nuevaEtiqueta();
+        generador.emitirSiFalso(cond, lFalso);
+        generarBloque(generador, ramaVerdadera);
+        generador.emitirSalto(lFin);
+        generador.emitirEtiqueta(lFalso);
+        generarBloque(generador, ramaFalsa);
+        generador.emitirEtiqueta(lFin);
+    }
+
+    private void generarBloque(GeneradorCuadruplas generador, List<NodoSentencia> sentencias) {
+        try (AutoCloseable ignored = generador.abrirAmbito()) {
+            for (NodoSentencia sentencia : sentencias) {
+                if (sentencia != null) {
+                    sentencia.generarCodigo(generador);
+                }
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Error al cerrar ámbito TAC", e);
+        }
     }
 }

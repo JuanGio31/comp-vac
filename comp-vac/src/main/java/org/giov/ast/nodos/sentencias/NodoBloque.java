@@ -2,6 +2,7 @@ package org.giov.ast.nodos.sentencias;
 
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoSentencia;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
@@ -29,6 +30,19 @@ public class NodoBloque extends NodoSentencia {
     public Tipo analizarSemantica(ColeccionContext ctx) {
         analizarEnScope(ctx, "bloque@" + getLinea() + ":" + getColumna(), hijos());
         return registrarTipo(ctx, ctx.voidType());
+    }
+
+    @Override
+    public void generarCodigo(GeneradorCuadruplas generador) {
+        try (AutoCloseable ignored = generador.abrirAmbito()) {
+            for (NodoSentencia sentencia : sentencias) {
+                if (sentencia != null) {
+                    sentencia.generarCodigo(generador);
+                }
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Error al cerrar ámbito TAC", e);
+        }
     }
     
     @Override

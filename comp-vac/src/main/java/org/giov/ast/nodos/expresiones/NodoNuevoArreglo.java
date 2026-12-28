@@ -2,6 +2,7 @@ package org.giov.ast.nodos.expresiones;
 
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.EvaluadorConstantes;
 import org.giov.tipos.Tipo;
@@ -61,5 +62,31 @@ public class NodoNuevoArreglo extends NodoExpresion {
             if (dimension != null) resultado.add(dimension);
         }
         return List.copyOf(resultado);
+    }
+
+    @Override
+    public String generarExpresion(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        List<String> dims = new ArrayList<>(dimensiones.size());
+        for (NodoExpresion dimension : dimensiones) {
+            dims.add(dimension == null ? "0" : dimension.generarExpresion(generador));
+        }
+
+        String total = dims.isEmpty() ? "0" : dims.get(0);
+        for (int i = 1; i < dims.size(); i++) {
+            String producto = generador.nuevoTemporal();
+            generador.emitir("*", total, dims.get(i), producto);
+            total = producto;
+        }
+        String totalConCabecera = generador.nuevoTemporal();
+        generador.emitir("+", total, Integer.toString(dims.size()), totalConCabecera);
+
+        String temp = generador.nuevoTemporal();
+        generador.emitir("new", tipoElemento, totalConCabecera, temp);
+        for (int i = 0; i < dims.size(); i++) {
+            generador.emitirAsignacion(dims.get(i), temp + "[" + i + "]");
+        }
+        generador.registrarDimensionesArreglo(temp, dims);
+        return temp;
     }
 }

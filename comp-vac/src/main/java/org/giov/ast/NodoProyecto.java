@@ -3,6 +3,7 @@ package org.giov.ast;
 import org.giov.ast.nodos.declaraciones.NodoDeclaracionVar;
 import org.giov.ast.nodos.declaraciones.NodoEstructuraOClase;
 import org.giov.ast.nodos.declaraciones.NodoFuncion;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ValidadorModulos;
 import org.giov.tipos.Tipo;
@@ -103,5 +104,22 @@ public class NodoProyecto extends NodoAST {
         resultado.addAll(funciones);
         if (funcionMain != null) resultado.add(funcionMain);
         return List.copyOf(resultado);
+    }
+
+    @Override
+    public void generarCodigo(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        for (NodoDeclaracionVar variable : variablesGlobales) {
+            if (variable != null) variable.generarCodigo(generador);
+        }
+        for (NodoEstructuraOClase tipo : tipos) {
+            if (tipo != null) tipo.generarCodigo(generador);
+        }
+        for (NodoFuncion funcion : funciones) {
+            if (funcion != null) funcion.generarCodigo(generador);
+        }
+        if (funcionMain != null) {
+            funcionMain.generarCodigo(generador);
+        }
     }
 }

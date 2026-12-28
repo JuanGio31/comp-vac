@@ -2,6 +2,7 @@ package org.giov.ast.nodos.expresiones;
 
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
@@ -48,5 +49,22 @@ public class NodoExprTernaria extends NodoExpresion {
     @Override
     public List<NodoAST> hijos() {
         return List.of(condicion, exprVerdadera, exprFalsa);
+    }
+
+    @Override
+    public String generarExpresion(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        String cond = condicion.generarExpresion(generador);
+        String lFalso = generador.nuevaEtiqueta();
+        String lFin = generador.nuevaEtiqueta();
+        String temp = generador.nuevoTemporal();
+
+        generador.emitirSiFalso(cond, lFalso);
+        generador.emitirAsignacion(exprVerdadera.generarExpresion(generador), temp);
+        generador.emitirSalto(lFin);
+        generador.emitirEtiqueta(lFalso);
+        generador.emitirAsignacion(exprFalsa.generarExpresion(generador), temp);
+        generador.emitirEtiqueta(lFin);
+        return temp;
     }
 }

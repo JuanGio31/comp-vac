@@ -2,6 +2,7 @@ package org.giov.ast.nodos.expresiones;
 
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
@@ -47,5 +48,18 @@ public class NodoLiteral extends NodoExpresion {
             return registrarTipo(ctx, ctx.error());
         }
         return registrarTipo(ctx, tipo);
+    }
+
+    @Override
+    public String generarExpresion(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        if (valor == null) return "null";
+        if ("STRING".equalsIgnoreCase(tipoLiteral)) {
+            return "\"" + valor + "\"";
+        }
+        if ("CHAR".equalsIgnoreCase(tipoLiteral)) {
+            return "'" + valor + "'";
+        }
+        return String.valueOf(valor);
     }
 }

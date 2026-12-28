@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Icono de cuádrupla de compilador">
+    <defs>
+        <style>
+            .bg { fill: #181c24; }
+            .cell-op { fill: #ff5c77; }
+            .cell-a1 { fill: #ffb020; }
+            .cell-a2 { fill: #14b8a6; }
+            .cell-res { fill: #8b5cf6; }
+            .label {
+            fill: #ffffff;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+            font-size: 26px;
+            text-anchor: middle;
+            dominant-baseline: central;
+            }
+            .sub {
+            fill: rgba(255, 255, 255, 0.85);
+            font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+            font-weight: 600;
+            font-size: 13px;
+            letter-spacing: 1px;
+            text-anchor: middle;
+            }
+        </style>
+    </defs>
+
+
+    <rect x="16" y="16" width="224" height="224" rx="44" class="bg" />
+
+
+    <rect x="38" y="38" width="84" height="84" rx="16" class="cell-op" />
+    <rect x="134" y="38" width="84" height="84" rx="16" class="cell-a1" />
+    <rect x="38" y="134" width="84" height="84" rx="16" class="cell-a2" />
+    <rect x="134" y="134" width="84" height="84" rx="16" class="cell-res" />
+
+
+    <text x="80" y="74" class="label">+</text>
+    <text x="80" y="106" class="sub">OP</text>
+
+    <text x="176" y="74" class="label">a</text>
+    <text x="176" y="106" class="sub">ARG1</text>
+
+    <text x="80" y="170" class="label">b</text>
+    <text x="80" y="202" class="sub">ARG2</text>
+
+    <text x="176" y="170" class="label">t</text>
+    <text x="176" y="202" class="sub">RES</text>
+</svg>

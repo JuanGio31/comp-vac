@@ -3,9 +3,13 @@ package org.giov.ui.components;
 import javax.swing.*;
 import java.awt.*;
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 public class MiniConsolaPanel extends JPanel {
 
@@ -17,6 +21,8 @@ public class MiniConsolaPanel extends JPanel {
     private final File homeDir;
     private final String usuario;
     private final boolean esWindows;
+    private volatile Process procesoActivo;
+    private volatile BufferedWriter entradaProceso;
 
     public MiniConsolaPanel() {
         super(new BorderLayout());
@@ -98,6 +104,10 @@ public class MiniConsolaPanel extends JPanel {
 
         // Eco del comando con el prompt
         append(etiquetaPrompt.getText() + linea);
+
+        if (enviarEntradaProceso(linea)) {
+            return;
+        }
 
         if (linea.isEmpty()) {
             return;
@@ -184,6 +194,74 @@ public class MiniConsolaPanel extends JPanel {
 
     private void append(String texto) {
         areaHistorial.append(texto + "\n");
+    }
+
+    public void escribirSalida(String texto) {
+        SwingUtilities.invokeLater(() -> {
+            append(texto);
+            areaHistorial.setCaretPosition(areaHistorial.getDocument().getLength());
+        });
+    }
+
+    public void ejecutarProceso(List<String> comando, File directorio) {
+        Process actual = procesoActivo;
+        if (actual != null && actual.isAlive()) {
+            escribirSalida("Ya hay un proceso en ejecución en la terminal.");
+            return;
+        }
+
+        Thread hilo = new Thread(() -> {
+            Process proceso = null;
+            BufferedWriter entrada = null;
+            try {
+                proceso = new ProcessBuilder(comando)
+                        .directory(directorio)
+                        .redirectErrorStream(true)
+                        .start();
+                entrada = new BufferedWriter(new OutputStreamWriter(proceso.getOutputStream(), StandardCharsets.UTF_8));
+                entradaProceso = entrada;
+                procesoActivo = proceso;
+                try (BufferedReader lector = new BufferedReader(
+                        new InputStreamReader(proceso.getInputStream(), StandardCharsets.UTF_8))) {
+                    String linea;
+                    while ((linea = lector.readLine()) != null) escribirSalida(linea);
+                }
+                int codigoSalida = proceso.waitFor();
+                if (codigoSalida != 0) escribirSalida("[exit code: " + codigoSalida + "]");
+            } catch (IOException ex) {
+                escribirSalida("Error al ejecutar el programa: " + ex.getMessage());
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                escribirSalida("La ejecución del programa fue interrumpida.");
+            } finally {
+                if (procesoActivo == proceso) {
+                    procesoActivo = null;
+                    entradaProceso = null;
+                }
+                if (entrada != null) {
+                    try {
+                        entrada.close();
+                    } catch (IOException ignored) {
+                    }
+                }
+            }
+        }, "ejecucion-programa-c");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    private boolean enviarEntradaProceso(String linea) {
+        Process proceso = procesoActivo;
+        BufferedWriter entrada = entradaProceso;
+        if (proceso == null || !proceso.isAlive() || entrada == null) return false;
+        try {
+            entrada.write(linea);
+            entrada.newLine();
+            entrada.flush();
+        } catch (IOException ex) {
+            escribirSalida("No se pudo enviar la entrada al programa: " + ex.getMessage());
+        }
+        return true;
     }
 
     /**

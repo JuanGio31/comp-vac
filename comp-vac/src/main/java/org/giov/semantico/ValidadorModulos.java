@@ -60,25 +60,38 @@ public final class ValidadorModulos {
 
             String extension = extension(ruta);
             String extensionEsperada = extensionEsperada(modulo.getLenguaje());
-            if (extensionEsperada == null && !".y".equals(extension) && !".z".equals(extension)) {
-                reportar(errores, posicion,
-                        "Los imports de PigLatin deben indicar un módulo .y o .z: " + ruta);
-                continue;
-            }
-            if (extensionEsperada != null && !extensionEsperada.equals(extension)) {
-                reportar(errores, posicion,
-                        "Los imports de módulos " + modulo.getLenguaje() + " deben terminar en "
-                                + extensionEsperada + ": " + ruta);
-                continue;
-            }
+            boolean tieneExt = ".y".equals(extension) || ".z".equals(extension);
 
-            String archivoImportado = rutaAArchivo(ruta);
-            ModuloProyecto destino = proyecto.getModulo(archivoImportado);
-            if (destino == null) {
-                reportar(errores, posicion, "Import no encontrado: " + ruta);
-            } else if (!extensionCoincideConLenguaje(extension, destino.getLenguaje())) {
-                reportar(errores, posicion,
-                        "La extensión del import no corresponde al lenguaje del módulo: " + ruta);
+            if (tieneExt) {
+                if (extensionEsperada != null && !extensionEsperada.equals(extension)) {
+                    reportar(errores, posicion,
+                            "Los imports de módulos " + modulo.getLenguaje() + " deben ser de tipo "
+                                    + extensionEsperada + ": " + ruta);
+                    continue;
+                }
+                String archivoImportado = rutaAArchivo(ruta);
+                ModuloProyecto destino = proyecto.getModulo(archivoImportado);
+                if (destino == null) {
+                    reportar(errores, posicion, "Import no encontrado: " + ruta);
+                } else if (!extensionCoincideConLenguaje(extension, destino.getLenguaje())) {
+                    reportar(errores, posicion,
+                            "La extensión del import no corresponde al lenguaje del módulo: " + ruta);
+                }
+            } else {
+                String base = ruta.replace('.', '/');
+                ModuloProyecto destino = extensionEsperada != null
+                        ? proyecto.getModulo(base + extensionEsperada)
+                        : buscarModuloYOBZ(proyecto, base);
+                if (destino == null) {
+                    reportar(errores, posicion, "Import no encontrado: " + ruta);
+                } else if (extensionEsperada != null && destino.getLenguaje() != modulo.getLenguaje()) {
+                    reportar(errores, posicion,
+                            "Los imports de módulos " + modulo.getLenguaje()
+                                    + " deben corresponder al mismo lenguaje: " + ruta);
+                } else if (extensionEsperada == null && destino.getLenguaje() == Lenguaje.PIGLATIN) {
+                    reportar(errores, posicion,
+                            "Los imports de PigLatin deben indicar un módulo .y o .z: " + ruta);
+                }
             }
         }
     }
@@ -204,8 +217,16 @@ public final class ValidadorModulos {
         };
     }
 
+    private ModuloProyecto buscarModuloYOBZ(NodoProyecto proyecto, String base) {
+        ModuloProyecto moduloY = proyecto.getModulo(base + ".y");
+        return moduloY != null ? moduloY : proyecto.getModulo(base + ".z");
+    }
+
     private String rutaAArchivo(String ruta) {
         int ultimoPunto = ruta.lastIndexOf('.');
+        if (ultimoPunto < 0) {
+            return ruta.replace('.', '/');
+        }
         String rutaSinExtension = ruta.substring(0, ultimoPunto);
         return rutaSinExtension.replace('.', '/') + ruta.substring(ultimoPunto);
     }

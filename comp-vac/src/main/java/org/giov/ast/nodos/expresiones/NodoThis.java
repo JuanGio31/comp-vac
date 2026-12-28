@@ -2,6 +2,7 @@ package org.giov.ast.nodos.expresiones;
 
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
@@ -25,5 +26,11 @@ public class NodoThis extends NodoExpresion {
     @Override
     public List<NodoAST> hijos() {
         return List.of();
+    }
+
+    @Override
+    public String generarExpresion(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        return generador.resolverVariable("this");
     }
 }

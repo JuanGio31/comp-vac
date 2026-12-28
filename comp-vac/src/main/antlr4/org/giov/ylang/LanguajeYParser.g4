@@ -87,7 +87,7 @@ asignacion:
 	accesoVariable ASSIGN expresion
 	| accesoVariable (INC | DEC);
 
-accesoVariable: ID (LBRACKET expresion RBRACKET | COLON ID)*;
+accesoVariable: ID (LBRACKET expresion RBRACKET | (DOT | COLON) ID)*;
 
 // condicionales
 sentenciaSi:

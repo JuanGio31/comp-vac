@@ -2,6 +2,7 @@ package org.giov.ast.nodos.expresiones;
 
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
@@ -40,6 +41,16 @@ public class NodoExprBinaria extends NodoExpresion {
         Tipo resultado = ctx.comprobadorTipos()
                 .tipoOperacionBinaria(this, operador, tipoIzq, tipoDer);
         return registrarTipo(ctx, resultado);
+    }
+
+    @Override
+    public String generarExpresion(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        String opIzq = izq.generarExpresion(generador);
+        String opDer = der.generarExpresion(generador);
+        String temp = generador.nuevoTemporal();
+        generador.emitirOperacionBinaria(operador, opIzq, opDer, temp, generador.tipo(this));
+        return temp;
     }
 
 

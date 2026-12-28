@@ -1,6 +1,7 @@
 package org.giov.controller;
 
 import org.giov.core.CargadorProyectoAST;
+import org.giov.ri.cuadrupla.Cuadrupla;
 import org.junit.Test;
 
 import java.io.IOException;
@@ -55,6 +56,35 @@ public class ControladorTest {
                     .anyMatch(fila -> fila.nombre().equals("contador")));
             assertTrue(segundoResultado.filasSimbolos().stream()
                     .anyMatch(fila -> fila.nombre().equals("total")));
+        } finally {
+            Files.deleteIfExists(archivo);
+            Files.deleteIfExists(directorio);
+        }
+    }
+
+    @Test
+    public void generaCuadruplasSoloCuandoElAnalisisSemanticoEsValido() throws Exception {
+        Path directorio = Files.createTempDirectory("controlador-cuadruplas-");
+        Path archivo = directorio.resolve("programa.pig");
+        Controlador controlador = new Controlador(new CargadorProyectoAST());
+
+        try {
+            Files.writeString(archivo,
+                    "VARIABILES> esto contador: numerus; MAIOR> contador = 1 + 2; FINIS;");
+            ResultadoAnalisis resultadoValido = controlador.analizar(directorio);
+
+            assertTrue(resultadoValido.errores().toString(), resultadoValido.errores().isEmpty());
+            assertTrue(resultadoValido.cuadruplas().contains(
+                    new Cuadrupla("+", "1", "2", "t1")));
+            assertThrows(UnsupportedOperationException.class,
+                    () -> resultadoValido.cuadruplas().clear());
+
+            Files.writeString(archivo,
+                    "VARIABILES> esto contador: faltante; MAIOR> FINIS;");
+            ResultadoAnalisis resultadoConErrores = controlador.analizar(directorio);
+
+            assertFalse(resultadoConErrores.errores().isEmpty());
+            assertTrue(resultadoConErrores.cuadruplas().isEmpty());
         } finally {
             Files.deleteIfExists(archivo);
             Files.deleteIfExists(directorio);

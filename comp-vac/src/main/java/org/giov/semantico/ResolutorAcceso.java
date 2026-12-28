@@ -3,6 +3,7 @@ package org.giov.semantico;
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.nodos.expresiones.NodoAcceso;
+import org.giov.ast.nodos.expresiones.NodoThis;
 import org.giov.sym.Simbolo;
 import org.giov.tipos.Arreglo;
 import org.giov.tipos.Tipo;
@@ -16,6 +17,78 @@ import java.util.List;
  */
 public final class ResolutorAcceso {
     private ResolutorAcceso() {
+    }
+
+    /**
+     * Analiza semánticamente un acceso según su forma.
+     */
+    public static Tipo analizarAcceso(ColeccionContext ctx, NodoAcceso acceso) {
+        return switch (acceso.getForma()) {
+            case IDENTIFICADOR -> resolverIdentificador(ctx, acceso, acceso.getNombreMiembro());
+            case LLAMADA_GLOBAL -> ValidadorLlamadas.invocarGlobal(ctx,
+                    acceso.getNombreMiembro(), acceso.getArgsLlamada(), acceso);
+            case MIEMBRO -> resolverAccesoMiembro(ctx, acceso);
+            case INDICE -> resolverAccesoIndexado(ctx, acceso);
+            case LLAMADA_ENCADENADA -> resolverLlamadaEncadenada(ctx, acceso);
+        };
+    }
+
+    /**
+     * Indica si un acceso puede usarse como destino de asignación o de
+     * operadores de incremento/decremento.
+     */
+    public static boolean esDestinoAsignable(ColeccionContext ctx, NodoAcceso acceso) {
+        return switch (acceso.getForma()) {
+            case IDENTIFICADOR -> esVariableRaizAsignable(ctx, acceso);
+            case MIEMBRO, INDICE -> acceso.getBase() instanceof NodoThis
+                    || acceso.getBase() instanceof NodoAcceso base
+                    && esDestinoAsignable(ctx, base);
+            case LLAMADA_GLOBAL, LLAMADA_ENCADENADA -> false;
+        };
+    }
+
+    private static boolean esVariableRaizAsignable(ColeccionContext ctx, NodoAcceso acceso) {
+        String nombre = acceso.getNombreMiembro();
+        if (nombre == null) return false;
+        Simbolo simbolo = ctx.tablaSimbolos().get(nombre);
+        return simbolo != null && (simbolo.esVariable() || simbolo.esParametro());
+    }
+
+    private static Tipo resolverAccesoIndexado(ColeccionContext ctx, NodoAcceso acceso) {
+        Tipo tipoBase = acceso.getBase().analizarSemantica(ctx);
+        return aplicarIndices(ctx, acceso, tipoBase, acceso.getIndices());
+    }
+
+    private static Tipo resolverAccesoMiembro(ColeccionContext ctx, NodoAcceso acceso) {
+        Tipo tipoBase = acceso.getBase().analizarSemantica(ctx);
+        return validarMiembro(ctx, acceso, tipoBase, acceso.getNombreMiembro());
+    }
+
+    private static Tipo resolverLlamadaEncadenada(ColeccionContext ctx, NodoAcceso acceso) {
+        if (acceso.getBase() instanceof NodoAcceso objetivo) {
+            if (objetivo.getForma() == NodoAcceso.FormaAcceso.IDENTIFICADOR) {
+                return invocarAccesoGlobal(ctx, acceso, objetivo);
+            }
+            if (objetivo.getForma() == NodoAcceso.FormaAcceso.MIEMBRO) {
+                return ValidadorLlamadas.invocarMetodo(ctx, objetivo.getBase(),
+                        objetivo.getNombreMiembro(), acceso.getArgsLlamada(), acceso, objetivo);
+            }
+        }
+        ctx.reportar(acceso, "Llamada no válida");
+        return ctx.error();
+    }
+
+    private static Tipo invocarAccesoGlobal(ColeccionContext ctx, NodoAcceso acceso,
+                                            NodoAcceso objetivo) {
+        List<Simbolo> candidatos = ctx.tablaSimbolos().getTodos(objetivo.getNombreMiembro());
+        if (candidatos.isEmpty()) {
+            ctx.reportar(objetivo, "Símbolo no declarado: " + objetivo.getNombreMiembro());
+            return ctx.error();
+        }
+        Tipo retorno = ValidadorLlamadas.invocarCandidatos(ctx, candidatos,
+                acceso.getArgsLlamada(), acceso, objetivo.getNombreMiembro());
+        ctx.registrarTipo(objetivo, retorno);
+        return retorno;
     }
 
     public static Tipo resolverIdentificador(ColeccionContext ctx, NodoAcceso acceso,

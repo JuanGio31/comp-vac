@@ -2,10 +2,10 @@ package org.giov.ast.nodos.expresiones;
 
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
+import org.giov.ri.cuadrupla.GeneradorAcceso;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ResolutorAcceso;
-import org.giov.semantico.ValidadorLlamadas;
-import org.giov.sym.Simbolo;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
 
@@ -94,79 +94,15 @@ public class NodoAcceso extends NodoExpresion {
 
     @Override
     public Tipo analizarSemantica(ColeccionContext ctx) {
-        return registrarTipo(ctx, resolverTipo(ctx));
+        return registrarTipo(ctx, ResolutorAcceso.analizarAcceso(ctx, this));
     }
-
 
     /**
      * Indica si este acceso puede usarse como destino de asignación o de
      * operadores de incremento/decremento.
      */
     public boolean esDestinoAsignable(ColeccionContext ctx) {
-        return switch (forma) {
-            case IDENTIFICADOR -> esVariableRaizAsignable(ctx);
-            case MIEMBRO, INDICE -> base instanceof NodoThis
-                    || base instanceof NodoAcceso acceso && acceso.esDestinoAsignable(ctx);
-            case LLAMADA_GLOBAL, LLAMADA_ENCADENADA -> false;
-        };
-    }
-
-    private boolean esVariableRaizAsignable(ColeccionContext ctx) {
-        if (nombreMiembro == null) return false;
-        Simbolo simbolo = ctx.tablaSimbolos().get(nombreMiembro);
-        return simbolo != null && (simbolo.esVariable() || simbolo.esParametro());
-    }
-
-    private Tipo resolverTipo(ColeccionContext ctx) {
-        return switch (forma) {
-            case IDENTIFICADOR -> ResolutorAcceso.resolverIdentificador(ctx, this, nombreMiembro);
-            case LLAMADA_GLOBAL -> ValidadorLlamadas.invocarGlobal(ctx, nombreMiembro, argsLlamada, this);
-            case MIEMBRO -> resolverAccesoMiembro(ctx);
-            case INDICE -> resolverAccesoIndexado(ctx);
-            case LLAMADA_ENCADENADA -> resolverLlamadaEncadenada(ctx);
-        };
-    }
-
-    private Tipo resolverAccesoIndexado(ColeccionContext ctx) {
-        Tipo tipoBase = base.analizarSemantica(ctx);
-        return ResolutorAcceso.aplicarIndices(ctx, this, tipoBase, indices);
-    }
-
-    private Tipo resolverAccesoMiembro(ColeccionContext ctx) {
-        Tipo tipoBase = base.analizarSemantica(ctx);
-        return ResolutorAcceso.validarMiembro(ctx, this, tipoBase, nombreMiembro);
-    }
-
-    private Tipo resolverLlamadaEncadenada(ColeccionContext ctx) {
-        if (base instanceof NodoAcceso objetivo) {
-            if (objetivo.esAccesoRaizSimple()) return invocarAccesoGlobal(ctx, objetivo);
-            if (objetivo.esAccesoMiembroSimple()) {
-                return ValidadorLlamadas.invocarMetodo(ctx, objetivo.base, objetivo.nombreMiembro,
-                        argsLlamada, this, objetivo);
-            }
-        }
-        ctx.reportar(this, "Llamada no válida");
-        return ctx.error();
-    }
-
-    private Tipo invocarAccesoGlobal(ColeccionContext ctx, NodoAcceso objetivo) {
-        List<Simbolo> candidatos = ctx.tablaSimbolos().getTodos(objetivo.nombreMiembro);
-        if (candidatos.isEmpty()) {
-            ctx.reportar(objetivo, "Símbolo no declarado: " + objetivo.nombreMiembro);
-            return ctx.error();
-        }
-        Tipo retorno = ValidadorLlamadas.invocarCandidatos(ctx, candidatos, argsLlamada, this,
-                objetivo.nombreMiembro);
-        ctx.registrarTipo(objetivo, retorno);
-        return retorno;
-    }
-
-    private boolean esAccesoRaizSimple() {
-        return forma == FormaAcceso.IDENTIFICADOR;
-    }
-
-    private boolean esAccesoMiembroSimple() {
-        return forma == FormaAcceso.MIEMBRO;
+        return ResolutorAcceso.esDestinoAsignable(ctx, this);
     }
 
     @Override
@@ -176,6 +112,15 @@ public class NodoAcceso extends NodoExpresion {
         resultado.addAll(indices);
         resultado.addAll(argsLlamada);
         return List.copyOf(resultado);
+    }
+
+    public GeneradorCuadruplas.Lugar generarLugar(GeneradorCuadruplas generador) {
+        return GeneradorAcceso.generarLugar(generador, this);
+    }
+
+    @Override
+    public String generarExpresion(GeneradorCuadruplas generador) {
+        return GeneradorAcceso.generarExpresion(generador, this);
     }
 
     public enum FormaAcceso {

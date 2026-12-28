@@ -3,6 +3,7 @@ package org.giov.ast.nodos.control;
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.NodoSentencia;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ScopeSemantico;
 import org.giov.tipos.Tipo;
@@ -61,5 +62,18 @@ public class NodoRamaCaso extends NodoAST {
         if (valor != null) resultado.add(valor);
         resultado.addAll(bloque);
         return List.copyOf(resultado);
+    }
+
+    @Override
+    public void generarCodigo(GeneradorCuadruplas generador) {
+        try (AutoCloseable ignored = generador.abrirAmbito()) {
+            for (NodoSentencia sentencia : bloque) {
+                if (sentencia != null) {
+                    sentencia.generarCodigo(generador);
+                }
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Error al cerrar ámbito TAC", e);
+        }
     }
 }

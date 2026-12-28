@@ -137,7 +137,7 @@ public class YASTBuilder extends LanguajeYParserBaseVisitor<NodoAST> {
             if (token.equals("[")) {
                 actual = indice(posicion, actual, expresion(ctx.expresion(indiceExpresion++), this));
                 i += 2;
-            } else if (token.equals(":")) {
+            } else if (token.equals(":") || token.equals(".")) {
                 actual = miembro(posicion, actual, ctx.ID(indiceId++).getText());
                 i++;
             }

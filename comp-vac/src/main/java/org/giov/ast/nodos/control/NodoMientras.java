@@ -3,6 +3,7 @@ package org.giov.ast.nodos.control;
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.NodoSentencia;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ScopeSemantico;
 import org.giov.tipos.Tipo;
@@ -66,5 +67,45 @@ public class NodoMientras extends NodoSentencia {
         if (condicion != null) resultado.add(condicion);
         resultado.addAll(bloque);
         return List.copyOf(resultado);
+    }
+
+    @Override
+    public void generarCodigo(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        String lInicio = generador.nuevaEtiqueta();
+        String lCond = esHacerMientras ? generador.nuevaEtiqueta() : lInicio;
+        String lFin = generador.nuevaEtiqueta();
+
+        generador.apilarSalida(lFin);
+        generador.apilarContinuar(lCond);
+        try (AutoCloseable ignored = generador.abrirAmbito()) {
+            if (esHacerMientras) {
+                generador.emitirEtiqueta(lInicio);
+                for (NodoSentencia sentencia : bloque) {
+                    if (sentencia != null) {
+                        sentencia.generarCodigo(generador);
+                    }
+                }
+                generador.emitirEtiqueta(lCond);
+                String cond = condicion.generarExpresion(generador);
+                generador.emitirSiVerdadero(cond, lInicio);
+            } else {
+                generador.emitirEtiqueta(lInicio);
+                String cond = condicion.generarExpresion(generador);
+                generador.emitirSiFalso(cond, lFin);
+                for (NodoSentencia sentencia : bloque) {
+                    if (sentencia != null) {
+                        sentencia.generarCodigo(generador);
+                    }
+                }
+                generador.emitirSalto(lInicio);
+            }
+            generador.emitirEtiqueta(lFin);
+        } catch (Exception e) {
+            throw new IllegalStateException("Error al cerrar ámbito TAC", e);
+        } finally {
+            generador.desapilarContinuar();
+            generador.desapilarSalida();
+        }
     }
 }

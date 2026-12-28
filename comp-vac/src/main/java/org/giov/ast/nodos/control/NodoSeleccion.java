@@ -3,6 +3,7 @@ package org.giov.ast.nodos.control;
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.NodoSentencia;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
@@ -74,5 +75,52 @@ public class NodoSeleccion extends NodoSentencia {
         resultado.addAll(casos);
         resultado.addAll(ramaDefault);
         return List.copyOf(resultado);
+    }
+
+    @Override
+    public void generarCodigo(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        String sel = selector.generarExpresion(generador);
+        String lFin = generador.nuevaEtiqueta();
+        String lDefault = ramaDefault.isEmpty() ? lFin : generador.nuevaEtiqueta();
+        List<String> lCasos = new ArrayList<>(casos.size());
+
+        for (NodoRamaCaso caso : casos) {
+            String lCaso = generador.nuevaEtiqueta();
+            lCasos.add(lCaso);
+            if (caso != null && caso.getValor() != null) {
+                String valCaso = caso.getValor().generarExpresion(generador);
+                String cmp = generador.nuevoTemporal();
+                generador.emitir("==", sel, valCaso, cmp);
+                generador.emitirSiVerdadero(cmp, lCaso);
+            }
+        }
+        generador.emitirSalto(lDefault);
+
+        generador.apilarSalida(lFin);
+        try {
+            for (int i = 0; i < casos.size(); i++) {
+                NodoRamaCaso caso = casos.get(i);
+                generador.emitirEtiqueta(lCasos.get(i));
+                if (caso != null) {
+                    caso.generarCodigo(generador);
+                }
+            }
+            if (!ramaDefault.isEmpty()) {
+                generador.emitirEtiqueta(lDefault);
+                try (AutoCloseable ignored = generador.abrirAmbito()) {
+                    for (NodoSentencia sentencia : ramaDefault) {
+                        if (sentencia != null) {
+                            sentencia.generarCodigo(generador);
+                        }
+                    }
+                } catch (Exception e) {
+                    throw new IllegalStateException("Error al cerrar ámbito TAC", e);
+                }
+            }
+            generador.emitirEtiqueta(lFin);
+        } finally {
+            generador.desapilarSalida();
+        }
     }
 }

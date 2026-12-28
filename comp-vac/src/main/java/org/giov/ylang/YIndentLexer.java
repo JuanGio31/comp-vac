@@ -16,13 +16,17 @@ public class YIndentLexer extends LanguajeYLexer {
     private boolean lineaActualTieneCodigo;
     private boolean ignorarSaltoDespuesComentario;
 
-    /** Inicializa el lexer y establece el nivel base de indentación. */
+    /**
+     * Inicializa el lexer y establece el nivel base de indentación.
+     */
     public YIndentLexer(CharStream input) {
         super(input);
         indentStack.push(0); // Nivel base de indentación
     }
 
-    /** Obtiene el siguiente token y genera los tokens de indentación necesarios. */
+    /**
+     * Obtiene el siguiente token y genera los tokens de indentación necesarios.
+     */
     @Override
     public Token nextToken() {
         if (!tokenQueue.isEmpty()) {
@@ -75,7 +79,9 @@ public class YIndentLexer extends LanguajeYLexer {
         return trackToken(next);
     }
 
-    /** Registra el tipo del token y lo devuelve. */
+    /**
+     * Registra el tipo del token y lo devuelve.
+     */
     private Token trackToken(Token token) {
         if (token.getChannel() == Token.DEFAULT_CHANNEL) {
             if (token.getType() == LanguajeYLexer.NEWLINE) {
@@ -113,7 +119,9 @@ public class YIndentLexer extends LanguajeYLexer {
         }
     }
 
-    /** Calcula la indentación, contando cada tabulación como cuatro espacios. */
+    /**
+     * Calcula la indentación, contando cada tabulación como cuatro espacios.
+     */
     private int countIndent(String spaces) {
         int count = 0;
         for (char c : spaces.toCharArray()) {
@@ -122,7 +130,9 @@ public class YIndentLexer extends LanguajeYLexer {
         return count;
     }
 
-    /** Crea un token sintético conservando la ubicación del token base. */
+    /**
+     * Crea un token sintético conservando la ubicación del token base.
+     */
     private CommonToken createToken(int type, String text, Token base) {
         CommonToken token = new CommonToken(base);
         token.setType(type);

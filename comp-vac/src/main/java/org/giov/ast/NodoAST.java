@@ -1,11 +1,15 @@
 package org.giov.ast;
 
+import org.giov.ast.nodos.sentencias.NodoRetornar;
 import org.giov.ast.nodos.sentencias.NodoRomperContinuar;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ScopeSemantico;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public abstract class NodoAST {
@@ -27,13 +31,20 @@ public abstract class NodoAST {
     protected static void analizarLista(ColeccionContext ctx, List<? extends NodoAST> nodos) {
         if (nodos == null) return;
         NodoAST anterior = null;
+        boolean retornoIncondicional = false;
         for (NodoAST nodo : nodos) {
             if (nodo == null) continue;
+            if (retornoIncondicional) {
+                ctx.reportar(nodo, "Código inalcanzable después de retornar");
+            }
             if (ctx.enBucle() && esControlDeBucle(anterior) && esControlDeBucle(nodo)) {
                 ctx.reportar(nodo,
                         "No se permiten sentencias de control consecutivas dentro de un ciclo");
             }
             nodo.analizarSemantica(ctx);
+            if (nodo instanceof NodoRetornar && ctx.retornoActual() != null) {
+                retornoIncondicional = true;
+            }
             anterior = nodo;
         }
     }
@@ -63,6 +74,10 @@ public abstract class NodoAST {
 
     public abstract Tipo analizarSemantica(ColeccionContext ctx);
 
+    public void generarCodigo(GeneradorCuadruplas generador) {
+        generador.nodoNoImplementado(this);
+    }
+
     /**
      * Devuelve los nodos hijos directos de este nodo en el orden de sus campos.
      * La lista es inmutable y no contiene elementos nulos
@@ -76,7 +91,7 @@ public abstract class NodoAST {
      * lista original pudiera contener (p. ej. dimensiones sin tamaño).
      */
     protected static <T> List<T> listaInmutable(List<T> lista) {
-        return lista == null ? List.of() : List.copyOf(lista);
+        return lista == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(lista));
     }
 
     public int getLinea() {

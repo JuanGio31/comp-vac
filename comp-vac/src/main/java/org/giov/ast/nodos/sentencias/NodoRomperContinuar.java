@@ -2,6 +2,7 @@ package org.giov.ast.nodos.sentencias;
 
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoSentencia;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
@@ -35,5 +36,18 @@ public class NodoRomperContinuar extends NodoSentencia {
     @Override
     public List<NodoAST> hijos() {
         return List.of();
+    }
+
+    @Override
+    public void generarCodigo(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        String destino = esRomper
+                ? generador.etiquetaSalidaActual()
+                : generador.etiquetaContinuarActual();
+        if (destino == null) {
+            throw new IllegalStateException("No hay etiqueta destino para "
+                    + (esRomper ? "romper" : "continuar"));
+        }
+        generador.emitirSalto(destino);
     }
 }

@@ -2,6 +2,7 @@ package org.giov.ast.nodos.declaraciones;
 
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoSentencia;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ScopeSemantico;
 import org.giov.sym.Simbolo;
@@ -201,5 +202,27 @@ public class NodoEstructuraOClase extends NodoSentencia {
         resultado.addAll(constructores);
         resultado.addAll(metodos);
         return List.copyOf(resultado);
+    }
+
+    @Override
+    public void generarCodigo(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        String claseAnterior = generador.getClaseActual();
+        TipoCompuesto tipoAnterior = generador.getTipoClaseActual();
+        Tipo tipo = generador.contexto().tablaTipos().get(nombre);
+        String etiquetaClase = tipo instanceof Clase clase ? clase.getIdentificador() : nombre;
+        generador.setClaseActual(etiquetaClase);
+        generador.setTipoClaseActual(tipo instanceof TipoCompuesto compuesto ? compuesto : null);
+        try {
+            for (NodoFuncion constructor : constructores) {
+                if (constructor != null) constructor.generarCodigo(generador);
+            }
+            for (NodoFuncion metodo : metodos) {
+                if (metodo != null) metodo.generarCodigo(generador);
+            }
+        } finally {
+            generador.setClaseActual(claseAnterior);
+            generador.setTipoClaseActual(tipoAnterior);
+        }
     }
 }

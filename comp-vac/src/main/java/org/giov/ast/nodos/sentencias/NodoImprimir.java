@@ -3,6 +3,7 @@ package org.giov.ast.nodos.sentencias;
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.NodoSentencia;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
@@ -42,5 +43,18 @@ public class NodoImprimir extends NodoSentencia {
     @Override
     public List<NodoAST> hijos() {
         return List.copyOf(expresiones);
+    }
+
+    @Override
+    public void generarCodigo(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        for (NodoExpresion expresion : expresiones) {
+            if (expresion == null) continue;
+            String val = expresion.generarExpresion(generador);
+            generador.emitirPrint(val);
+        }
+        if (saltoLinea) {
+            generador.emitirSaltoLinea();
+        }
     }
 }

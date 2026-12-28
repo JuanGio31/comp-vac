@@ -2,12 +2,15 @@ package org.giov.ast.nodos.expresiones;
 
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ValidadorLlamadas;
+import org.giov.sym.Simbolo;
 import org.giov.tipos.Tipo;
 import org.giov.tipos.TipoCompuesto;
 import org.giov.utils.Posicion;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class NodoNuevoObjeto extends NodoExpresion {
@@ -48,5 +51,25 @@ public class NodoNuevoObjeto extends NodoExpresion {
     @Override
     public List<NodoAST> hijos() {
         return List.copyOf(args);
+    }
+
+    @Override
+    public String generarExpresion(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        String objeto = generador.nuevoTemporal();
+        generador.emitir("new", nombreClase, null, objeto);
+
+        Simbolo constructor = generador.contexto().getLlamadaResuelta(this);
+        if (constructor != null) {
+            List<String> argsOp = new ArrayList<>();
+            argsOp.add(objeto);
+            for (NodoExpresion arg : args) {
+                argsOp.add(arg.generarExpresion(generador));
+            }
+            generador.emitirArgumentos(argsOp);
+            generador.emitir("call", generador.nombreFuncion(constructor),
+                    Integer.toString(argsOp.size()), null);
+        }
+        return objeto;
     }
 }

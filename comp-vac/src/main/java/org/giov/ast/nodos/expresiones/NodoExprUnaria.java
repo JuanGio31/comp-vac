@@ -2,6 +2,7 @@ package org.giov.ast.nodos.expresiones;
 
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
@@ -43,6 +44,36 @@ public class NodoExprUnaria extends NodoExpresion {
             resultado = ctx.error();
         }
         return registrarTipo(ctx, resultado);
+    }
+
+    @Override
+    public String generarExpresion(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        if (("++".equals(operador) || "--".equals(operador))
+                && operando instanceof NodoAcceso acceso) {
+            GeneradorCuadruplas.Lugar lugar = acceso.generarLugar(generador);
+            String actual = lugar.leer(generador);
+            String opArit = "++".equals(operador) ? "+" : "-";
+
+            if (esPostFijo) {
+                String anterior = generador.nuevoTemporal();
+                generador.emitirAsignacion(actual, anterior);
+                String nuevoValor = generador.nuevoTemporal();
+                generador.emitir(opArit, actual, "1", nuevoValor);
+                lugar.escribir(generador, nuevoValor);
+                return anterior;
+            }
+
+            String nuevoValor = generador.nuevoTemporal();
+            generador.emitir(opArit, actual, "1", nuevoValor);
+            lugar.escribir(generador, nuevoValor);
+            return nuevoValor;
+        }
+
+        String op = operando.generarExpresion(generador);
+        String temp = generador.nuevoTemporal();
+        generador.emitir(operador, op, null, temp);
+        return temp;
     }
     
     @Override

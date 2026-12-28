@@ -1,0 +1,221 @@
+package org.giov.ri.cuadrupla;
+
+import org.giov.ast.NodoExpresion;
+import org.giov.ast.nodos.expresiones.NodoAcceso;
+import org.giov.ast.nodos.expresiones.NodoAcceso.FormaAcceso;
+import org.giov.sym.Simbolo;
+import org.giov.tipos.Arreglo;
+import org.giov.tipos.Tipo;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Genera el código de tres direcciones asociado a los nodos de acceso:
+ * lugares asignables, expresiones, indexación aplanada y llamadas.
+ */
+public final class GeneradorAcceso {
+
+    private GeneradorAcceso() {
+    }
+
+    public static GeneradorCuadruplas.Lugar generarLugar(GeneradorCuadruplas generador,
+                                                          NodoAcceso acceso) {
+        return switch (acceso.getForma()) {
+            case IDENTIFICADOR -> generador.lugarDirecto(
+                    generador.resolverVariable(acceso.getNombreMiembro()));
+            case MIEMBRO -> {
+                String baseOp = acceso.getBase().generarExpresion(generador);
+                yield generador.lugarCampo(baseOp, acceso.getNombreMiembro());
+            }
+            case INDICE -> {
+                AccesoArreglo indice = resolverAccesoArreglo(generador, acceso);
+                yield generador.lugarDirecto(indice.operando());
+            }
+            default -> throw new UnsupportedOperationException(
+                    "Lugar TAC no implementado para el acceso " + acceso.getForma());
+        };
+    }
+
+    public static String generarExpresion(GeneradorCuadruplas generador, NodoAcceso acceso) {
+        generador.verificarNodo(acceso);
+        return switch (acceso.getForma()) {
+            case IDENTIFICADOR -> generador.resolverVariable(acceso.getNombreMiembro());
+            case MIEMBRO -> {
+                String baseOp = acceso.getBase().generarExpresion(generador);
+                String temp = generador.nuevoTemporal();
+                generador.emitir("get_field", baseOp, acceso.getNombreMiembro(), temp);
+                yield temp;
+            }
+            case INDICE -> {
+                AccesoArreglo indice = resolverAccesoArreglo(generador, acceso);
+                String temp = generador.nuevoTemporal();
+                generador.emitirAsignacion(indice.operando(), temp);
+                yield temp;
+            }
+            case LLAMADA_GLOBAL -> generarLlamadaGlobal(generador, acceso);
+            case LLAMADA_ENCADENADA -> generarLlamadaEncadenada(generador, acceso);
+        };
+    }
+
+    /**
+     * Aplana todos los índices de una cadena de accesos a un único índice
+     * lineal y devuelve el operando clásico base[indice].
+     */
+    private static AccesoArreglo resolverAccesoArreglo(GeneradorCuadruplas generador,
+                                                       NodoAcceso acceso) {
+        List<NodoExpresion> todosIndices = new ArrayList<>();
+        NodoExpresion raiz = recolectarIndices(acceso, todosIndices);
+        BaseArreglo baseArreglo = generarBaseArreglo(generador, raiz);
+        String baseOp = baseArreglo.operando();
+        List<String> dimensiones = dimensionesArreglo(generador, raiz,
+                baseArreglo.claveDimensiones());
+        int dimensionesCabecera = dimensiones.size();
+        if (dimensionesCabecera == 0 && !todosIndices.isEmpty()) {
+            dimensionesCabecera = todosIndices.size();
+        }
+
+        String indiceLineal = "0";
+        for (int k = 0; k < todosIndices.size(); k++) {
+            NodoExpresion indice = todosIndices.get(k);
+            String indiceOp = indice == null ? "0" : indice.generarExpresion(generador);
+            if (k == 0) {
+                indiceLineal = indiceOp;
+                continue;
+            }
+            String dimension = k < dimensiones.size() ? dimensiones.get(k) : null;
+            if ((dimension == null || dimension.isBlank() || "0".equals(dimension))
+                    && k < dimensionesCabecera && baseOp != null) {
+                // Las dimensiones también se guardan en la cabecera del arreglo
+                // para conservarlas al cruzar funciones o campos de objetos.
+                dimension = generador.nuevoTemporal();
+                generador.emitirAsignacion(baseOp + "[" + k + "]", dimension);
+            }
+            if (dimension != null && !dimension.isBlank() && !"0".equals(dimension)) {
+                String producto = generador.nuevoTemporal();
+                generador.emitir("*", indiceLineal, dimension, producto);
+                indiceLineal = producto;
+            }
+            String suma = generador.nuevoTemporal();
+            generador.emitir("+", indiceLineal, indiceOp, suma);
+            indiceLineal = suma;
+        }
+        if (dimensionesCabecera > 0) {
+            String desplazamiento = generador.nuevoTemporal();
+            generador.emitir("+", indiceLineal, Integer.toString(dimensionesCabecera),
+                    desplazamiento);
+            indiceLineal = desplazamiento;
+        }
+        return new AccesoArreglo(baseOp, indiceLineal);
+    }
+
+    private static NodoExpresion recolectarIndices(NodoAcceso acceso,
+                                                   List<NodoExpresion> indices) {
+        NodoExpresion raiz;
+        NodoExpresion base = acceso.getBase();
+        if (base instanceof NodoAcceso anidado
+                && anidado.getForma() == FormaAcceso.INDICE) {
+            raiz = recolectarIndices(anidado, indices);
+        } else {
+            raiz = base;
+        }
+        indices.addAll(acceso.getIndices());
+        return raiz;
+    }
+
+    private static BaseArreglo generarBaseArreglo(GeneradorCuadruplas generador,
+                                                  NodoExpresion raiz) {
+        if (raiz instanceof NodoAcceso acceso
+                && acceso.getForma() == FormaAcceso.MIEMBRO) {
+            String objeto = acceso.getBase().generarExpresion(generador);
+            String valor = generador.nuevoTemporal();
+            generador.emitir("get_field", objeto, acceso.getNombreMiembro(), valor);
+            return new BaseArreglo(valor, objeto + "." + acceso.getNombreMiembro());
+        }
+        String operando = raiz == null ? "0" : raiz.generarExpresion(generador);
+        return new BaseArreglo(operando, operando);
+    }
+
+    private static List<String> dimensionesArreglo(GeneradorCuadruplas generador,
+                                                   NodoExpresion raiz,
+                                                   String claveDimensiones) {
+        List<String> dimensiones = new ArrayList<>();
+        Tipo tipoRaiz = generador.tipo(raiz);
+        if (tipoRaiz instanceof Arreglo arreglo) {
+            for (Integer dimension : arreglo.getDimensiones()) {
+                dimensiones.add(dimension != null && dimension > 0
+                        ? Integer.toString(dimension) : null);
+            }
+        }
+        List<String> runtime = generador.dimensionesArreglo(claveDimensiones);
+        if (runtime != null) {
+            while (dimensiones.size() < runtime.size()) dimensiones.add(null);
+            for (int i = 0; i < runtime.size() && i < dimensiones.size(); i++) {
+                String dimension = runtime.get(i);
+                if (dimension != null && !dimension.isBlank()) {
+                    dimensiones.set(i, dimension);
+                }
+            }
+        }
+        return dimensiones;
+    }
+
+    private static String generarLlamadaGlobal(GeneradorCuadruplas generador,
+                                               NodoAcceso acceso) {
+        Simbolo simbolo = generador.contexto().getLlamadaResuelta(acceso);
+        List<String> argumentos = new ArrayList<>();
+        if (simbolo != null && simbolo.getClaseDeclarante() != null) {
+            argumentos.add(generador.resolverVariable("this"));
+        }
+        for (NodoExpresion arg : acceso.getArgsLlamada()) {
+            argumentos.add(arg.generarExpresion(generador));
+        }
+        return emitirLlamada(generador, simbolo, acceso.getNombreMiembro(), argumentos);
+    }
+
+    private static String generarLlamadaEncadenada(GeneradorCuadruplas generador,
+                                                   NodoAcceso acceso) {
+        Simbolo simbolo = generador.contexto().getLlamadaResuelta(acceso);
+        List<String> argumentos = new ArrayList<>();
+        String etiquetaRespaldo = acceso.getNombreMiembro();
+        NodoExpresion base = acceso.getBase();
+        if (base instanceof NodoAcceso objetivo) {
+            etiquetaRespaldo = objetivo.getNombreMiembro();
+            if (objetivo.getForma() == FormaAcceso.MIEMBRO) {
+                argumentos.add(objetivo.getBase().generarExpresion(generador));
+            } else if (objetivo.getForma() == FormaAcceso.IDENTIFICADOR) {
+                if (simbolo != null && simbolo.getClaseDeclarante() != null) {
+                    argumentos.add(generador.resolverVariable("this"));
+                }
+            } else {
+                argumentos.add(objetivo.generarExpresion(generador));
+            }
+        } else if (base != null) {
+            argumentos.add(base.generarExpresion(generador));
+        }
+        for (NodoExpresion arg : acceso.getArgsLlamada()) {
+            argumentos.add(arg.generarExpresion(generador));
+        }
+        return emitirLlamada(generador, simbolo, etiquetaRespaldo, argumentos);
+    }
+
+    private static String emitirLlamada(GeneradorCuadruplas generador, Simbolo simbolo,
+                                        String etiquetaRespaldo, List<String> argumentos) {
+        generador.emitirArgumentos(argumentos);
+        String etiqueta = simbolo != null
+                ? generador.nombreFuncion(simbolo)
+                : (etiquetaRespaldo == null ? "funcion" : etiquetaRespaldo);
+        String temp = generador.nuevoTemporal();
+        generador.emitir("call", etiqueta, Integer.toString(argumentos.size()), temp);
+        return temp;
+    }
+
+    private record AccesoArreglo(String base, String indice) {
+        String operando() {
+            return base + "[" + indice + "]";
+        }
+    }
+
+    private record BaseArreglo(String operando, String claveDimensiones) {
+    }
+}

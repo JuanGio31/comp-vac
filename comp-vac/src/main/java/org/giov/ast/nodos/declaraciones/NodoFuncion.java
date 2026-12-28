@@ -2,6 +2,7 @@ package org.giov.ast.nodos.declaraciones;
 
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoSentencia;
+import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ScopeSemantico;
 import org.giov.sym.ModificadorAcceso;
@@ -174,5 +175,40 @@ public class NodoFuncion extends NodoAST {
         resultado.addAll(parametros);
         resultado.addAll(bloque);
         return List.copyOf(resultado);
+    }
+
+    @Override
+    public void generarCodigo(GeneradorCuadruplas generador) {
+        generador.verificarNodo(this);
+        String firma = generador.firma(nombre, parametros);
+        String etiquetaFunc = generador.getClaseActual() == null
+                ? firma
+                : generador.getClaseActual() + "::" + firma;
+        generador.setFuncionActual(etiquetaFunc);
+        generador.emitir("func_begin", etiquetaFunc, null, null);
+        try (AutoCloseable ignored = generador.abrirAmbito()) {
+            int indiceParametro = 0;
+            if (generador.getClaseActual() != null) {
+                String thisOperando = generador.declararVariable("this");
+                generador.emitir("param_decl", Integer.toString(indiceParametro++), thisOperando, null);
+            }
+            for (int indice = 0; indice < parametros.size(); indice++) {
+                NodoParametro param = parametros.get(indice);
+                if (param != null) {
+                    String variable = generador.declararVariable(param.getNombre());
+                    generador.emitir("param_decl", Integer.toString(indiceParametro++), variable, null);
+                }
+            }
+            for (NodoSentencia sentencia : bloque) {
+                if (sentencia != null) {
+                    sentencia.generarCodigo(generador);
+                }
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Error al cerrar ámbito TAC", e);
+        } finally {
+            generador.emitir("func_end", etiquetaFunc, null, null);
+            generador.setFuncionActual(null);
+        }
     }
 }
