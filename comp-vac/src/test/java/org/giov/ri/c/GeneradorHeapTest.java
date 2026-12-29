@@ -2,7 +2,9 @@ package org.giov.ri.c;
 
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ErrorReporter;
+import org.giov.ri.cuadrupla.Cuadrupla;
 import org.giov.sym.TablaSimbolos;
+import org.giov.tipos.Arreglo;
 import org.giov.tipos.CategoriaTipo;
 import org.giov.tipos.Clase;
 import org.giov.tipos.TablaTipos;
@@ -39,5 +41,28 @@ public class GeneradorHeapTest {
                 IllegalArgumentException.class, () -> heap.sizeOf("Desconocida"));
 
         assertTrue(error.getMessage().contains("Desconocida"));
+    }
+
+    @Test
+    public void rechazaArreglosComoTipoParaCalcularTamanoDeObjeto() {
+        TablaTipos tablaTipos = new TablaTipos();
+        tablaTipos.registrarArreglo(new Arreglo(tablaTipos.get("int"), List.of(3)));
+        ColeccionContext contexto = new ColeccionContext(
+                tablaTipos, new TablaSimbolos(), new ErrorReporter());
+        GeneradorHeap heap = new GeneradorHeap(List.of(), contexto);
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class, () -> heap.sizeOf("int[3]"));
+
+        assertTrue(error.getMessage().contains("no es un tipo compuesto"));
+    }
+
+    @Test
+    public void permiteReservasDinamicasDeArreglosConTipoElementoPrimitivo() {
+        GeneradorHeap heap = new GeneradorHeap(
+                List.of(new Cuadrupla("new", "int", "t0", "t1")),
+                (ColeccionContext) null);
+
+        assertEquals("t1", heap.getBlocks().get(0).target);
     }
 }

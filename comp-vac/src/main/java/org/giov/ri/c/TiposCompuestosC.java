@@ -29,15 +29,24 @@ final class TiposCompuestosC {
     }
 
     int tamanoEnCeldas(String nombreTipo) {
-        TipoCompuesto compuesto = resolverCompuesto(nombreTipo);
-        if (compuesto == null) {
+        Tipo tipo = resolverTipo(nombreTipo);
+        if (tipo == null) {
             throw new IllegalArgumentException(
                     "Tipo compuesto no resuelto para reserva en heap: " + nombreTipo);
+        }
+        if (!(tipo instanceof TipoCompuesto compuesto)) {
+            throw new IllegalArgumentException(
+                    "El tipo " + nombreTipo + " no es un tipo compuesto y no admite sizeOf.");
         }
         return Math.max(compuesto.nombresCampos().size(), 1);
     }
 
     private TipoCompuesto resolverCompuesto(String nombreTipo) {
+        Tipo tipo = resolverTipo(nombreTipo);
+        return tipo instanceof TipoCompuesto compuesto ? compuesto : null;
+    }
+
+    private Tipo resolverTipo(String nombreTipo) {
         if (contexto == null || nombreTipo == null) return null;
         Tipo tipo = contexto.tablaTipos().get(nombreTipo);
         if (tipo == null) {
@@ -46,6 +55,6 @@ final class TiposCompuestosC {
                 tipo = contexto.tablaTipos().get(nombreTipo.substring(punto + 1));
             }
         }
-        return tipo instanceof TipoCompuesto compuesto ? compuesto : null;
+        return tipo;
     }
 }

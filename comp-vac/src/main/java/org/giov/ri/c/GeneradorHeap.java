@@ -18,6 +18,9 @@ public class GeneradorHeap {
     GeneradorHeap(List<Cuadrupla> cuadruplas, TiposCompuestosC tiposCompuestos) {
         this.tiposCompuestos = tiposCompuestos;
         int h = 0;
+//        for (int i = 0; i < 27; i++) {
+//            System.out.println(cuadruplas.get(i));
+//        }
         for (Cuadrupla c : cuadruplas) {
             if ("new_array_init".equals(c.op()) || "new_array".equals(c.op())) {
                 Block b = new Block();
@@ -30,7 +33,8 @@ public class GeneradorHeap {
                 Block b = new Block();
                 b.target = c.resultado();
                 b.offset = h;
-                b.size = sizeOf(c.arg1());
+
+                b.size = c.arg2() == null ? sizeOf(c.arg1()) : parseInt(c.arg2());
                 h += Math.max(b.size, 1);
                 blocks.add(b);
             }

@@ -28,6 +28,7 @@ final class EmisorReservasHeapC {
     }
 
     void emitirNuevo(String resultado, String tipo, String tamanoExpresion) {
+        System.out.println(tipo);
         if (tamanoExpresion != null) {
             String tamano = operand.apply(tamanoExpresion);
             escribirDestino.accept(resultado, "H");
