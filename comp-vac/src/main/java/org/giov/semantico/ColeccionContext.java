@@ -36,6 +36,7 @@ public final class ColeccionContext {
      */
     private final Map<NodoAST, Tipo> tiposNodos = new IdentityHashMap<>();
     private final Map<NodoAST, Simbolo> llamadasResueltas = new IdentityHashMap<>();
+    private final Map<NodoAST, Simbolo> simbolosResueltos = new IdentityHashMap<>();
 
     private final Deque<Tipo> pilaRetornos = new ArrayDeque<>();
     private final Deque<Clase> clasesActuales = new ArrayDeque<>();
@@ -152,6 +153,20 @@ public final class ColeccionContext {
         return Collections.unmodifiableMap(llamadasResueltas);
     }
 
+    public void registrarSimboloResuelto(NodoAST nodo, Simbolo simbolo) {
+        if (nodo != null && simbolo != null) {
+            simbolosResueltos.put(nodo, simbolo);
+        }
+    }
+
+    public Simbolo getSimboloResuelto(NodoAST nodo) {
+        return simbolosResueltos.get(nodo);
+    }
+
+    public Map<NodoAST, Simbolo> simbolosResueltos() {
+        return Collections.unmodifiableMap(simbolosResueltos);
+    }
+
     public void entrarClase(Clase clase) {
         clasesActuales.push(Objects.requireNonNull(clase));
     }
@@ -174,7 +189,7 @@ public final class ColeccionContext {
                     && claseActual.getIdentificador().equals(simbolo.getClaseDeclarante());
             case PROTECTED -> simbolo.getPaqueteDeclarante().equals(paqueteActual)
                     || claseActual != null && claseActual.esSubclaseDe(simbolo.getClaseDeclarante());
-            case DEFAULT -> simbolo.getPaqueteDeclarante().equals(paqueteActual);
+            case DEFAULT -> true;
         };
     }
 

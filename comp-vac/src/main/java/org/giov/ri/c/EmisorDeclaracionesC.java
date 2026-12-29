@@ -18,7 +18,8 @@ final class EmisorDeclaracionesC {
         sb.append("/* ===================================================== */\n");
         sb.append("/* C generado por GeneradorC (maquina de pila)         */\n");
         sb.append("/* ===================================================== */\n\n");
-        sb.append("#include <stdio.h>\n\n");
+        sb.append("#include <stdio.h>\n");
+        sb.append("\n");
     }
 
     void emitirDeclaraciones(StringBuilder sb, Collection<String> temporales,

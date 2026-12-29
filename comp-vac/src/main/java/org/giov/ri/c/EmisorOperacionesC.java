@@ -68,10 +68,6 @@ final class EmisorOperacionesC {
 
     private String normalizarTipoToken(String token) {
         if (token == null) return null;
-        return switch (token) {
-            case "int", "char", "bool", "String", "double" -> token;
-            case "float" -> "double";
-            default -> token;
-        };
+        return "float".equals(token) ? "double" : token;
     }
 }

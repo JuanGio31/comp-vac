@@ -68,6 +68,8 @@ public class GeneradorStack {
                     "<=", ">=", "&&", "||", "concat", "index_addr", "load_index" ->
                     asignarOperandos(fn, siguientes, cuadrupla.resultado(),
                             cuadrupla.arg1(), cuadrupla.arg2());
+            case "check_index" ->
+                    asignarOperandos(fn, siguientes, cuadrupla.arg1(), cuadrupla.arg2());
             case "!", "ifTrue", "ifFalse", "print", "return", "convert",
                     "SCAN_INT", "SCAN_FLOAT", "SCAN_CHAR", "SCAN_TEXT",
                     "new_array_init", "field_addr", "get_field", "store" ->

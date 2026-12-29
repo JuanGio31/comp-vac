@@ -6,6 +6,7 @@ import org.giov.ri.c.GeneradorC;
 import org.giov.ri.c3d.Formateador3CD;
 import org.giov.ri.cuadrupla.Cuadrupla;
 import org.giov.ri.cuadrupla.GeneradorCuadruplas;
+import org.giov.riscv.GeneradorRiscV;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ErrorReporter;
 import org.giov.sym.TablaSimbolos;
@@ -42,12 +43,14 @@ public final class Controlador {
         List<Cuadrupla> cuadruplas = List.of();
         String c3d = "";
         String salidaC = "";
+        String salidaRiscV = "";
         if (!errores.hayErrores()) {
             GeneradorCuadruplas generador = new GeneradorCuadruplas(contexto);
             proyecto.generarCodigo(generador);
             cuadruplas = generador.listar();
             c3d = new Formateador3CD(cuadruplas).generar();
             salidaC = new GeneradorC(cuadruplas, contexto).traducir();
+            salidaRiscV = new GeneradorRiscV(cuadruplas, contexto).traducir();
         }
 
         return new ResultadoAnalisis(
@@ -56,6 +59,7 @@ public final class Controlador {
                 contexto.errores().getErrores(),
                 cuadruplas,
                 c3d,
-                salidaC);
+                salidaC,
+                salidaRiscV);
     }
 }

@@ -101,9 +101,8 @@ public final class CargadorProyectoAST {
             if (programa != null) {
                 NodoProyecto astModulo = new NodoProyecto();
                 new YASTBuilder(astModulo, archivoVisible).visitPrograma(programa);
-                String paquete = programa.package_().rutaImportacion().getText();
-                Posicion posicionPaquete = posicion(programa.package_().getStart(), archivoVisible, Lenguaje.Y);
-                validarPaquete(paquete, archivoVisible, posicionPaquete, errores);
+                String paquete = paqueteDesdeRuta(archivoVisible);
+                Posicion posicionPaquete = new Posicion(1, 0, archivoVisible, Lenguaje.Y);
                 List<LanguajeYParser.ImportsContext> importsContexto = programa.imports();
                 List<String> imports = importsContexto.stream()
                         .map(imp -> imp.rutaImportacion().getText() + (imp.TIMES() == null ? "" : ".*"))
@@ -216,6 +215,13 @@ public final class CargadorProyectoAST {
             return raiz.relativize(normalizado).toString().replace('\\', '/');
         }
         return normalizado.toString();
+    }
+
+    private String paqueteDesdeRuta(String archivo) {
+        Path directorio = Path.of(archivo).getParent();
+        return directorio == null
+                ? ""
+                : directorio.toString().replace('\\', '/').replace('/', '.');
     }
 
     private Path resolverRutaImportacion(Path directorioRaiz, String rutaImportada) {

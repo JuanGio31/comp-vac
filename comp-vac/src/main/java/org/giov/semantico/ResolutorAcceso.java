@@ -109,6 +109,7 @@ public final class ResolutorAcceso {
             return ctx.error();
         }
         if (!ctx.validarAcceso(acceso, simbolo)) return ctx.error();
+        ctx.registrarSimboloResuelto(acceso, simbolo);
         return simbolo.getTipo();
     }
 
@@ -123,6 +124,7 @@ public final class ResolutorAcceso {
 
             if (actual == null || actual.esError()) continue;
             if (actual instanceof Arreglo arreglo) {
+                validarIndiceConstante(ctx, indice, arreglo);
                 actual = ctx.tipoElementoTrasIndice(arreglo);
             } else {
                 ctx.reportar(nodo, "No se puede indexar un valor de tipo " + actual.getNombre());
@@ -130,6 +132,19 @@ public final class ResolutorAcceso {
             }
         }
         return actual;
+    }
+
+    private static void validarIndiceConstante(ColeccionContext ctx, NodoExpresion indice,
+                                               Arreglo arreglo) {
+        Integer valor = EvaluadorConstantes.entero(indice);
+        List<Integer> dimensiones = arreglo.getDimensiones();
+        if (valor == null || dimensiones.isEmpty()) return;
+
+        int tamano = dimensiones.get(0);
+        if (tamano > 0 && (valor < 0 || valor >= tamano)) {
+            ctx.reportar(indice, "IndexPointerException: índice " + valor
+                    + " fuera de los límites del arreglo de tamaño " + tamano);
+        }
     }
 
     public static Tipo validarMiembro(ColeccionContext ctx, NodoAST nodo, Tipo tipoBase,

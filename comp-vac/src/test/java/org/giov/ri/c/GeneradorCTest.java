@@ -71,6 +71,49 @@ public class GeneradorCTest {
     }
 
     @Test
+    public void imprimeCadenasUnicodeYEscapesUnicodeCorrectamente() {
+        String escapeEnie = "\\" + "u00f1";
+        GeneradorC generador = new GeneradorC(List.of(
+                new Cuadrupla("print", "\"España\"", null, null),
+                new Cuadrupla("println", null, null, null),
+                new Cuadrupla("print", "\"Espa" + escapeEnie + "a\"", null, null),
+                new Cuadrupla("println", null, null, null)
+        ));
+
+        String codigo = generador.traducir();
+
+        assertCompila(codigo);
+        assertEjecuta(codigo, "España\nEspaña\n");
+    }
+
+    @Test
+    public void imprimeBooleanosComoVerumOFalsus() {
+        GeneradorC generador = new GeneradorC(List.of(
+                new Cuadrupla("print", "true", null, null),
+                new Cuadrupla("println", null, null, null),
+                new Cuadrupla("print", "false", null, null),
+                new Cuadrupla("println", null, null, null),
+                new Cuadrupla("=", "true", null, "global$verdadero$1"),
+                new Cuadrupla("print", "global$verdadero$1", null, null),
+                new Cuadrupla("println", null, null, null),
+                new Cuadrupla("=", "false", null, "global$falso$1"),
+                new Cuadrupla("print", "global$falso$1", null, null),
+                new Cuadrupla("println", null, null, null),
+                new Cuadrupla("<", "1", "2", "t1"),
+                new Cuadrupla("print", "t1", null, null),
+                new Cuadrupla("println", null, null, null),
+                new Cuadrupla("==", "1", "2", "t2"),
+                new Cuadrupla("print", "t2", null, null),
+                new Cuadrupla("println", null, null, null)
+        ));
+
+        String codigo = generador.traducir();
+
+        assertCompila(codigo);
+        assertEjecuta(codigo, "verum\nfalsus\nverum\nfalsus\nverum\nfalsus\n");
+    }
+
+    @Test
     public void concatenaCadenasEnTiempoDeEjecucion() {
         GeneradorC generador = new GeneradorC(List.of(
                 new Cuadrupla("concat", "\"Hola\"", "\" mundo\"", "t1"),

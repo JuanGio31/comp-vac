@@ -57,6 +57,7 @@ final class EmisorCuadruplasC {
             case "print" -> emisorSalida.emitirPrint(arg1);
             case "println" -> emisorSalida.emitirSaltoLinea();
             case "=" -> emitirAsignacion.accept(resultado, arg1);
+            case "check_index" -> { }
             case "concat" -> emisorCadenas.emitirConcat(arg1, arg2, resultado);
             case "+", "-", "*", "/", "%", "==", "===", "!=", "<", ">", "<=", ">=", "&&", "||" ->
                     emisorOperaciones.emitirOperacion(op, resultado, arg1, arg2);

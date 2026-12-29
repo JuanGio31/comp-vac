@@ -14,6 +14,7 @@ public final class ResultadoAnalisis {
     private final List<Cuadrupla> cuadruplas;
     private final String c3d;
     private final String salidaC;
+    private final String salidaRiscV;
 
     public ResultadoAnalisis(List<FilaTipo> filasTipos,
                              List<FilaSimbolo> filasSimbolos,
@@ -22,6 +23,17 @@ public final class ResultadoAnalisis {
                              String c3d,
                              String salidaC
     ) {
+        this(filasTipos, filasSimbolos, errores, cuadruplas, c3d, salidaC, "");
+    }
+
+    public ResultadoAnalisis(List<FilaTipo> filasTipos,
+                             List<FilaSimbolo> filasSimbolos,
+                             List<String> errores,
+                             List<Cuadrupla> cuadruplas,
+                             String c3d,
+                             String salidaC,
+                             String salidaRiscV
+    ) {
         this.filasTipos = List.copyOf(filasTipos);
         this.filasSimbolos = List.copyOf(filasSimbolos);
         this.errores = List.copyOf(errores);
@@ -29,6 +41,7 @@ public final class ResultadoAnalisis {
 
         this.c3d = c3d;
         this.salidaC = salidaC;
+        this.salidaRiscV = salidaRiscV;
     }
 
     public List<FilaTipo> filasTipos() {
@@ -55,6 +68,10 @@ public final class ResultadoAnalisis {
         return salidaC;
     }
 
+    public String salidaRiscV() {
+        return salidaRiscV;
+    }
+
     @Override
     public boolean equals(Object obj) {
         if (obj == this) return true;
@@ -65,12 +82,13 @@ public final class ResultadoAnalisis {
                 Objects.equals(this.errores, that.errores) &&
                 Objects.equals(this.cuadruplas, that.cuadruplas) &&
                 Objects.equals(this.c3d, that.c3d) &&
-                Objects.equals(this.salidaC, that.salidaC);
+                Objects.equals(this.salidaC, that.salidaC) &&
+                Objects.equals(this.salidaRiscV, that.salidaRiscV);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(filasTipos, filasSimbolos, errores, cuadruplas, c3d, salidaC);
+        return Objects.hash(filasTipos, filasSimbolos, errores, cuadruplas, c3d, salidaC, salidaRiscV);
     }
 
     @Override
@@ -81,7 +99,8 @@ public final class ResultadoAnalisis {
                 "errores=" + errores + ", " +
                 "cuadruplas=" + cuadruplas + ", " +
                 "c3d=" + c3d + ", " +
-                "salidaC=" + salidaC + ']';
+                "salidaC=" + salidaC + ", " +
+                "salidaRiscV=" + salidaRiscV + ']';
     }
 
 }

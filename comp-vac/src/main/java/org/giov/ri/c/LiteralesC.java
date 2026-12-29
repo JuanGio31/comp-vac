@@ -65,6 +65,28 @@ final class LiteralesC {
                 case '\\' -> resultado.append('\\');
                 case '"' -> resultado.append('"');
                 case '\'' -> resultado.append('\'');
+                case 'u' -> {
+                    if (i + 4 < contenido.length()) {
+                        int codigo = 0;
+                        boolean esUnicode = true;
+                        for (int j = 1; j <= 4; j++) {
+                            int digito = Character.digit(contenido.charAt(i + j), 16);
+                            if (digito < 0) {
+                                esUnicode = false;
+                                break;
+                            }
+                            codigo = codigo * 16 + digito;
+                        }
+                        if (esUnicode) {
+                            resultado.append((char) codigo);
+                            i += 4;
+                        } else {
+                            resultado.append(escapado);
+                        }
+                    } else {
+                        resultado.append(escapado);
+                    }
+                }
                 default -> resultado.append(escapado);
             }
         }

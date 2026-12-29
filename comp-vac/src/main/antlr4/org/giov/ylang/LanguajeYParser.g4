@@ -4,12 +4,9 @@ options {
 	tokenVocab = LanguajeYLexer;
 }
 
-programa: NEWLINE* package NEWLINE* imports* NEWLINE* (seccionEstructuras (NEWLINE* seccionFunciones)? | seccionFunciones) EOF;
+programa: NEWLINE* imports* NEWLINE* (seccionEstructuras (NEWLINE* seccionFunciones)? | seccionFunciones) EOF;
 
-//package - imports
-package: PACKAGE rutaImportacion NEWLINE
-    ;
-
+//imports
 imports: IMPORT rutaImportacion (DOT TIMES)? NEWLINE
     ;
 

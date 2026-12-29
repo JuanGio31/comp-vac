@@ -10,6 +10,7 @@ import org.junit.rules.TemporaryFolder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -18,10 +19,31 @@ public class ValidacionModulosTest {
     public TemporaryFolder carpetaTemporal = new TemporaryFolder();
 
     @Test
-    public void reportaPaqueteYQueNoCoincideConElDirectorio() throws Exception {
+    public void infierePaqueteYDesdeElDirectorioSinPackage() throws Exception {
         Path raiz = proyectoPig("import lib.Modelo.y;\n");
         escribir(raiz, "lib/Modelo.y", """
-                package otro.paquete
+                %estructuras
+                estructura Modelo:
+                        entero id
+                """);
+
+        ErrorReporter errores = new ErrorReporter();
+        var proyecto = new CargadorProyectoAST().cargar(raiz, errores);
+
+        assertTrue(errores.getErrores().toString(), errores.getErrores().isEmpty());
+        assertEquals("lib", proyecto.getModulo("lib/Modelo.y").getPaquete());
+    }
+
+    @Test
+    public void aceptaImportComodinYConPaqueteInferidoPorRuta() throws Exception {
+        Path raiz = proyectoPig("import lib.Inicio.y;\n");
+        escribir(raiz, "lib/Inicio.y", """
+                import lib.modelos.*
+                %estructuras
+                estructura Inicio:
+                        Modelo modelo
+                """);
+        escribir(raiz, "lib/modelos/Modelo.y", """
                 %estructuras
                 estructura Modelo:
                         entero id
@@ -29,32 +51,13 @@ public class ValidacionModulosTest {
 
         ResultadoAnalisis resultado = analizar(raiz);
 
-        assertTrue(resultado.errores().toString(), resultado.errores().stream()
-                .anyMatch(error -> error.contains("Paquete") && error.contains("lib/Modelo.y")));
-    }
-
-    @Test
-    public void cargadorReportaPaqueteQueNoCoincideConElDirectorio() throws Exception {
-        Path raiz = proyectoPig("import lib.Modelo.y;\n");
-        escribir(raiz, "lib/Modelo.y", """
-                package otro.paquete
-                %estructuras
-                estructura Modelo:
-                        entero id
-                """);
-        ErrorReporter errores = new ErrorReporter();
-
-        new CargadorProyectoAST().cargar(raiz, errores);
-
-        assertTrue(errores.getErrores().toString(), errores.getErrores().stream()
-                .anyMatch(error -> error.contains("Paquete") && error.contains("lib/Modelo.y")));
+        assertTrue(resultado.errores().toString(), resultado.errores().isEmpty());
     }
 
     @Test
     public void rechazaExtensionDeImportIncompatibleSinAbortarLaCarga() throws Exception {
         Path raiz = proyectoPig("import lib.Inicio.y;\n");
         escribir(raiz, "lib/Inicio.y", """
-                package lib
                 import lib.Modelo.z
                 %estructuras
                 estructura Inicio:
@@ -72,7 +75,6 @@ public class ValidacionModulosTest {
     public void reportaImportYNoEncontradoComoErrorSemantico() throws Exception {
         Path raiz = proyectoPig("import lib.Inicio.y;\n");
         escribir(raiz, "lib/Inicio.y", """
-                package lib
                 import lib.NoExiste.y
                 %estructuras
                 estructura Inicio:
@@ -83,7 +85,7 @@ public class ValidacionModulosTest {
 
         assertTrue(resultado.errores().toString(), resultado.errores().stream()
                 .anyMatch(error -> error.contains("Import") && error.contains("lib.NoExiste.y")
-                        && error.contains("{2, 0}")));
+                        && error.contains("{1, 0}")));
     }
 
     @Test
@@ -117,7 +119,6 @@ public class ValidacionModulosTest {
     public void reportaImportsDuplicados() throws Exception {
         Path raiz = proyectoPig("import lib.Inicio.y;\n");
         escribir(raiz, "lib/Inicio.y", """
-                package lib
                 import lib.Modelo.y
                 import lib.Modelo.y
                 %estructuras
@@ -125,7 +126,6 @@ public class ValidacionModulosTest {
                         entero id
                 """);
         escribir(raiz, "lib/Modelo.y", """
-                package lib
                 %estructuras
                 estructura Modelo:
                         entero id
@@ -138,17 +138,15 @@ public class ValidacionModulosTest {
     }
 
     @Test
-    public void aceptaPaqueteCorrectoEImportDelMismoLenguaje() throws Exception {
+    public void aceptaImportDelMismoLenguajeEnPaqueteInferido() throws Exception {
         Path raiz = proyectoPig("import lib.Inicio.y;\n");
         escribir(raiz, "lib/Inicio.y", """
-                package lib
                 import lib.Modelo.y
                 %estructuras
                 estructura Inicio:
                         entero id
                 """);
         escribir(raiz, "lib/Modelo.y", """
-                package lib
                 %estructuras
                 estructura Modelo:
                         entero id
@@ -164,13 +162,11 @@ public class ValidacionModulosTest {
     public void reportaUsoDeEstructuraYDeOtroModuloNoImportado() throws Exception {
         Path raiz = proyectoPig("import lib.Inicio.y;\nimport lib.Otro.y;\n");
         escribir(raiz, "lib/Inicio.y", """
-                package lib
                 %estructuras
                 estructura Contenedor:
                         Otro elemento
                 """);
         escribir(raiz, "lib/Otro.y", """
-                package lib
                 %estructuras
                 estructura Otro:
                         entero valor
@@ -186,14 +182,12 @@ public class ValidacionModulosTest {
     public void permiteUsarEstructuraYImportadaPorElModulo() throws Exception {
         Path raiz = proyectoPig("import lib.Inicio.y;\n");
         escribir(raiz, "lib/Inicio.y", """
-                package lib
                 import lib.Otro.y
                 %estructuras
                 estructura Contenedor:
                         Otro elemento
                 """);
         escribir(raiz, "lib/Otro.y", """
-                package lib
                 %estructuras
                 estructura Otro:
                         entero valor

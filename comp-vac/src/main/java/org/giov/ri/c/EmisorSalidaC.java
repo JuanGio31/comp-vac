@@ -44,11 +44,17 @@ final class EmisorSalidaC {
             return;
         }
         String expresion = operand.apply(valor);
-        if ("char".equals(tipoDe.apply(valor))) {
+        String tipo = tipoDe.apply(valor);
+        if ("bool".equals(tipo)) {
+            salida.append("    printf(\"%s\", ((int)").append(expresion)
+                    .append(") ? \"verum\" : \"falsus\");\n");
+            return;
+        }
+        if ("char".equals(tipo)) {
             salida.append("    printf(\"%c\", (int)").append(expresion).append(");\n");
             return;
         }
-        if ("double".equals(tipoDe.apply(valor))) {
+        if ("double".equals(tipo)) {
             salida.append("    printf(\"%g\", (float)").append(expresion).append(");\n");
             return;
         }

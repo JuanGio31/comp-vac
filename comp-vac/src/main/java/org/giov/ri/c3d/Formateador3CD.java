@@ -105,6 +105,7 @@ public class Formateador3CD {
             case "new_array" -> line(sb, r + " = new_array " + a1 + ", " + a2);
             case "new_array_init" -> line(sb, r + " = new_array_init " + a1);
             case "load_index" -> line(sb, r + " = " + a1 + "[" + a2 + "]");
+            case "check_index" -> line(sb, "check_index " + a1 + ", " + a2);
             case "get_field" -> line(sb, r + " = " + a1 + "." + a2);
             case "index_addr" -> line(sb, r + " = &" + a1 + "[" + a2 + "]");
             case "field_addr" -> line(sb, r + " = &" + a1 + "." + a2);

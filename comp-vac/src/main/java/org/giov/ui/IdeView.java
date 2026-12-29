@@ -23,6 +23,8 @@ import javax.swing.tree.TreePath;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -87,6 +89,12 @@ public class IdeView {
                 .bottom(panelInferior)
                 .statusBar(barraEstado)
                 .build();
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                terminal.cerrar();
+            }
+        });
     }
 
     private void instalarIconosArchivos(Component componente) {
@@ -420,6 +428,7 @@ public class IdeView {
         panelCuadruplas.setCuadruplas(resultado.cuadruplas());
         c3d.setCodigoIzquierda(resultado.c3d());
         c3d.setCodigoDerecha(resultado.salidaC());
+        c3d.setCodigoRiscV(resultado.salidaRiscV());
         actualizarReporte(resultado.errores());
         if (resultado.errores().isEmpty()) panelInferior.show("cuadruplas");
     }

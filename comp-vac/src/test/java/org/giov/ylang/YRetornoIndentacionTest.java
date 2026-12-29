@@ -20,7 +20,6 @@ public class YRetornoIndentacionTest {
     @Test
     public void reportaCodigoInalcanzableLuegoDeRetornarEnLaMismaFuncion() throws Exception {
         Path raiz = proyectoY("""
-                package lib
                 %funciones
                 definir calcular() -> entero:
                     retornar 1
@@ -38,7 +37,6 @@ public class YRetornoIndentacionTest {
     @Test
     public void reportaCodigoInalcanzableDentroDeUnaRamaIndentada() throws Exception {
         Path raiz = proyectoY("""
-                package lib
                 %funciones
                 definir calcular(entero x) -> entero:
                     si (x > 0) entonces
@@ -56,7 +54,6 @@ public class YRetornoIndentacionTest {
     @Test
     public void permiteCodigoTrasUnRetornoCondicionalYLaSiguienteFuncion() throws Exception {
         Path raiz = proyectoY("""
-                package lib
                 %funciones
                 definir calcular(entero x) -> entero:
                     si (x > 0) entonces

@@ -27,14 +27,12 @@ public class RegistroModulosTest {
                 MAIOR> FINIS;
                 """);
         escribir(raiz, "demo/types/Publicos.y", """
-                package demo.types
                 import demo.shared.Base.y
                 %estructuras
                 estructura Registro:
                         entero id
                 """);
         escribir(raiz, "demo/shared/Base.y", """
-                package demo.shared
                 %estructuras
                 estructura Base:
                         entero codigo

@@ -9,9 +9,8 @@ import static org.junit.Assert.assertTrue;
 
 public class YPackageImportsTest {
     @Test
-    public void aceptaPackageEImportsOpcionales() {
+    public void aceptaImportsSinPackage() {
         assertEquals(0, erroresEn("""
-                package app.main
                 import libreria.una
                 import libreria.dos
                 %funciones
@@ -20,7 +19,6 @@ public class YPackageImportsTest {
                 """));
 
         assertEquals(0, erroresEn("""
-                package app.main
                 %funciones
                 definir inicio():
                     retornar
@@ -28,8 +26,9 @@ public class YPackageImportsTest {
     }
 
     @Test
-    public void requierePackageAntesDeLasSecciones() {
+    public void rechazaPackageDeclarado() {
         assertTrue(erroresEn("""
+                package app.main
                 %funciones
                 definir inicio():
                     retornar

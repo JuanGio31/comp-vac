@@ -1,275 +1,120 @@
 package org.giov.ui.components;
 
-import javax.swing.*;
-import java.awt.*;
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
+import com.jediterm.pty.PtyProcessTtyConnector;
+import com.jediterm.terminal.TtyConnector;
+import com.jediterm.terminal.ui.JediTermWidget;
+import com.jediterm.terminal.ui.settings.DefaultSettingsProvider;
+import com.pty4j.PtyProcess;
+import com.pty4j.PtyProcessBuilder;
+
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class MiniConsolaPanel extends JPanel {
 
-    private final JTextArea areaHistorial;
-    private final JTextField campoEntrada;
-    private final JLabel etiquetaPrompt;
-
-    private File directorioActual;
-    private final File homeDir;
-    private final String usuario;
+    private final JediTermWidget terminal;
     private final boolean esWindows;
-    private volatile Process procesoActivo;
-    private volatile BufferedWriter entradaProceso;
 
     public MiniConsolaPanel() {
         super(new BorderLayout());
 
-        esWindows = System.getProperty("os.name").toLowerCase().contains("win");
-        usuario = System.getProperty("user.name");
-        homeDir = new File(System.getProperty("user.home"));
-        directorioActual = new File(System.getProperty("user.dir"));
-
-        // --- Historial (solo salida) ---
-        areaHistorial = new JTextArea();
-        areaHistorial.setEditable(false);
-        areaHistorial.setFont(new Font("Monospaced", Font.PLAIN, 13));
-//        areaHistorial.setBackground(new Color(30, 30, 30));
-//        areaHistorial.setForeground(new Color(220, 220, 220));
-        areaHistorial.setCaretColor(Color.WHITE);
-        JScrollPane scroll = new JScrollPane(areaHistorial);
-
-        // --- Línea de entrada: prompt + campo ---
-        etiquetaPrompt = new JLabel();
-        etiquetaPrompt.setFont(new Font("Monospaced", Font.BOLD, 13));
-        etiquetaPrompt.setForeground(new Color(2, 221, 249));
-        etiquetaPrompt.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 5));
-
-        campoEntrada = new JTextField();
-        campoEntrada.setFont(new Font("Monospaced", Font.PLAIN, 13));
-        campoEntrada.setBackground(new Color(71, 85, 105));
-        campoEntrada.setForeground(new Color(220, 220, 220));
-        campoEntrada.setCaretColor(Color.WHITE);
-        campoEntrada.setBorder(BorderFactory.createEmptyBorder(3, 3, 3, 3));
-
-        JPanel panelEntrada = new JPanel(new BorderLayout());
-        panelEntrada.setBackground(new Color(71, 85, 105));
-        panelEntrada.add(etiquetaPrompt, BorderLayout.WEST);
-        panelEntrada.add(campoEntrada, BorderLayout.CENTER);
-
-        add(scroll, BorderLayout.CENTER);
-        add(panelEntrada, BorderLayout.SOUTH);
-
-        // Acción al pulsar Enter
-        campoEntrada.addActionListener(e -> ejecutarComando());
-
-        // Bienvenida
-        append("MiniConsola lista. Directorio inicial: " + directorioActual.getAbsolutePath());
-
-        actualizarPrompt();
+        esWindows = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
+        terminal = new JediTermWidget(80, 24, new DefaultSettingsProvider());
+        try {
+            terminal.setTtyConnector(crearConector(new File(System.getProperty("user.dir"))));
+            terminal.start();
+        } catch (IOException ex) {
+            throw new IllegalStateException("No se pudo iniciar el emulador de terminal", ex);
+        }
+        add(terminal, BorderLayout.CENTER);
     }
 
-    /**
-     * Actualiza la etiqueta del prompt con formato usuario:~/ruta$
-     */
-    private void actualizarPrompt() {
-        String simbolo = esWindows ? ">" : "$";
-        etiquetaPrompt.setText(usuario + ":" + rutaCorta() + simbolo + " ");
-    }
+    private TtyConnector crearConector(File directorio) throws IOException {
+        Map<String, String> entorno = new HashMap<>(System.getenv());
+        String[] comando;
+        if (esWindows) {
+            comando = new String[]{"cmd.exe"};
+        } else {
+            entorno.put("TERM", "xterm-256color");
+            String shell = System.getenv("SHELL");
+            if (shell == null || shell.isBlank() || !new File(shell).canExecute()) {
+                shell = new File("/bin/bash").canExecute() ? "/bin/bash" : "/bin/sh";
+            }
+            comando = new String[]{shell, "-i"};
+        }
 
-    /**
-     * Devuelve la ruta actual sustituyendo home por "~"
-     */
-    private String rutaCorta() {
-        String ruta = directorioActual.getAbsolutePath();
-        String home = homeDir.getAbsolutePath();
-        if (ruta.equals(home)) {
-            return "~";
-        }
-        if (ruta.startsWith(home)) {
-            return "~" + ruta.substring(home.length());
-        }
-        return ruta;
+        PtyProcess proceso = new PtyProcessBuilder()
+                .setCommand(comando)
+                .setEnvironment(entorno)
+                .setDirectory(directorio.getAbsolutePath())
+                .start();
+        return new PtyProcessTtyConnector(proceso, StandardCharsets.UTF_8);
     }
 
     public void limpiar() {
-        areaHistorial.setText("");
-    }
-
-    private void ejecutarComando() {
-        String linea = campoEntrada.getText().trim();
-        campoEntrada.setText("");
-
-        // Eco del comando con el prompt
-        append(etiquetaPrompt.getText() + linea);
-
-        if (enviarEntradaProceso(linea)) {
-            return;
-        }
-
-        if (linea.isEmpty()) {
-            return;
-        }
-
-        // --- Comandos internos: cd, pwd ---
-        if (linea.equals("cd") || linea.startsWith("cd ")) {
-            manejarCd(linea);
-            actualizarPrompt();
-            return;
-        }
-        if (linea.equals("pwd")) {
-            append(directorioActual.getAbsolutePath());
-            return;
-        }
-        if (linea.equals("clear") || linea.equals("cls")) {
-            areaHistorial.setText("");
-            return;
-        }
-
-        // --- Resto: ProcessBuilder ---
-        try {
-            String[] cmdArray = esWindows
-                    ? new String[]{"cmd.exe", "/c", linea}
-                    : new String[]{"/bin/sh", "-c", linea};
-
-            ProcessBuilder pb = new ProcessBuilder(cmdArray);
-            pb.directory(directorioActual);
-            pb.redirectErrorStream(true);
-
-            Process p = pb.start();
-
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
-                String salida;
-                while ((salida = reader.readLine()) != null) {
-                    append(salida);
-                }
-            }
-            int code = p.waitFor();
-            if (code != 0) {
-                append("[exit code: " + code + "]");
-            }
-        } catch (Exception ex) {
-            append("Error: " + ex.getMessage());
-        }
-
-        // Scroll al final
-        areaHistorial.setCaretPosition(areaHistorial.getDocument().getLength());
-    }
-
-    /**
-     * Maneja cd con soporte para ~, ..., rutas absolutas y relativas
-     */
-    private void manejarCd(String linea) {
-        String destino = linea.length() > 3 ? linea.substring(3).trim() : "";
-
-        if (destino.isEmpty()) {
-            // cd sin argumentos -> home
-            directorioActual = homeDir;
-            return;
-        }
-        // Reemplazar ~ por home
-        if (destino.equals("~")) {
-            directorioActual = homeDir;
-            return;
-        }
-        if (destino.startsWith("~/")) {
-            destino = homeDir.getAbsolutePath() + destino.substring(1);
-        }
-
-        File candidato = new File(destino);
-        if (!candidato.isAbsolute()) {
-            candidato = new File(directorioActual, destino);
-        }
-        candidato = candidato.toPath().normalize().toFile().getAbsoluteFile();
-
-        if (candidato.isDirectory()) {
-            directorioActual = candidato;
-        } else {
-            append("cd: no existe el directorio: " + destino);
-        }
-    }
-
-    private void append(String texto) {
-        areaHistorial.append(texto + "\n");
+        terminal.getTerminal().clearScreen();
     }
 
     public void escribirSalida(String texto) {
-        SwingUtilities.invokeLater(() -> {
-            append(texto);
-            areaHistorial.setCaretPosition(areaHistorial.getDocument().getLength());
-        });
+        if (texto == null || texto.isEmpty()) return;
+        Runnable escritura = () -> {
+            terminal.getTerminal().nextLine();
+            String[] lineas = texto.split("\\R", -1);
+            for (int i = 0; i < lineas.length; i++) {
+                terminal.getTerminal().writeCharacters(lineas[i]);
+                if (i < lineas.length - 1) terminal.getTerminal().nextLine();
+            }
+            terminal.getTerminal().nextLine();
+        };
+        if (SwingUtilities.isEventDispatchThread()) {
+            escritura.run();
+        } else {
+            SwingUtilities.invokeLater(escritura);
+        }
     }
 
     public void ejecutarProceso(List<String> comando, File directorio) {
-        Process actual = procesoActivo;
-        if (actual != null && actual.isAlive()) {
-            escribirSalida("Ya hay un proceso en ejecución en la terminal.");
+        if (comando == null || comando.isEmpty()) return;
+        TtyConnector conector = terminal.getTtyConnector();
+        if (conector == null || !conector.isConnected()) {
+            escribirSalida("La sesión de terminal ya no está disponible.");
             return;
         }
 
-        Thread hilo = new Thread(() -> {
-            Process proceso = null;
-            BufferedWriter entrada = null;
-            try {
-                proceso = new ProcessBuilder(comando)
-                        .directory(directorio)
-                        .redirectErrorStream(true)
-                        .start();
-                entrada = new BufferedWriter(new OutputStreamWriter(proceso.getOutputStream(), StandardCharsets.UTF_8));
-                entradaProceso = entrada;
-                procesoActivo = proceso;
-                try (BufferedReader lector = new BufferedReader(
-                        new InputStreamReader(proceso.getInputStream(), StandardCharsets.UTF_8))) {
-                    String linea;
-                    while ((linea = lector.readLine()) != null) escribirSalida(linea);
-                }
-                int codigoSalida = proceso.waitFor();
-                if (codigoSalida != 0) escribirSalida("[exit code: " + codigoSalida + "]");
-            } catch (IOException ex) {
-                escribirSalida("Error al ejecutar el programa: " + ex.getMessage());
-            } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt();
-                escribirSalida("La ejecución del programa fue interrumpida.");
-            } finally {
-                if (procesoActivo == proceso) {
-                    procesoActivo = null;
-                    entradaProceso = null;
-                }
-                if (entrada != null) {
-                    try {
-                        entrada.close();
-                    } catch (IOException ignored) {
-                    }
-                }
-            }
-        }, "ejecucion-programa-c");
-        hilo.setDaemon(true);
-        hilo.start();
-    }
-
-    private boolean enviarEntradaProceso(String linea) {
-        Process proceso = procesoActivo;
-        BufferedWriter entrada = entradaProceso;
-        if (proceso == null || !proceso.isAlive() || entrada == null) return false;
+        String comandoEscapado = comando.stream()
+                .map(this::escaparArgumento)
+                .collect(Collectors.joining(" "));
+        String cambiarDirectorio = esWindows ? "cd /d " : "cd ";
+        String linea = cambiarDirectorio + escaparArgumento(directorio.getAbsolutePath())
+                + " && " + comandoEscapado + "\r";
         try {
-            entrada.write(linea);
-            entrada.newLine();
-            entrada.flush();
+            conector.write(linea);
         } catch (IOException ex) {
-            escribirSalida("No se pudo enviar la entrada al programa: " + ex.getMessage());
+            escribirSalida("Error al ejecutar el programa: " + ex.getMessage());
         }
-        return true;
     }
 
-    /**
-     * Enfoca el campo de entrada al mostrarse
-     */
+    private String escaparArgumento(String argumento) {
+        if (esWindows) return "\"" + argumento.replace("\"", "\\\"") + "\"";
+        return "'" + argumento.replace("'", "'\\''") + "'";
+    }
+
+    public void cerrar() {
+        terminal.close();
+    }
+
     @Override
     public void addNotify() {
         super.addNotify();
-        SwingUtilities.invokeLater(campoEntrada::requestFocusInWindow);
+        SwingUtilities.invokeLater(terminal::requestFocusInWindow);
     }
 }

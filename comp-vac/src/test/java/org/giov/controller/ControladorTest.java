@@ -26,6 +26,7 @@ public class ControladorTest {
             assertFalse(resultado.filasTipos().isEmpty());
             assertTrue(resultado.filasSimbolos().stream()
                     .anyMatch(fila -> fila.nombre().equals("contador")));
+            assertTrue(resultado.salidaRiscV().contains(".text"));
             assertThrows(UnsupportedOperationException.class,
                     () -> resultado.filasTipos().clear());
         } finally {

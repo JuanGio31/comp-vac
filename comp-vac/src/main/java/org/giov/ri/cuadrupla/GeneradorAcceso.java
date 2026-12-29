@@ -22,8 +22,14 @@ public final class GeneradorAcceso {
     public static GeneradorCuadruplas.Lugar generarLugar(GeneradorCuadruplas generador,
                                                           NodoAcceso acceso) {
         return switch (acceso.getForma()) {
-            case IDENTIFICADOR -> generador.lugarDirecto(
-                    generador.resolverVariable(acceso.getNombreMiembro()));
+            case IDENTIFICADOR -> {
+                Simbolo simbolo = generador.contexto().getSimboloResuelto(acceso);
+                if (esAtributoInstancia(simbolo)) {
+                    yield generador.lugarCampo(generador.resolverVariable("this"),
+                            acceso.getNombreMiembro());
+                }
+                yield generador.lugarDirecto(generador.resolverVariable(acceso.getNombreMiembro()));
+            }
             case MIEMBRO -> {
                 String baseOp = acceso.getBase().generarExpresion(generador);
                 yield generador.lugarCampo(baseOp, acceso.getNombreMiembro());
@@ -40,7 +46,16 @@ public final class GeneradorAcceso {
     public static String generarExpresion(GeneradorCuadruplas generador, NodoAcceso acceso) {
         generador.verificarNodo(acceso);
         return switch (acceso.getForma()) {
-            case IDENTIFICADOR -> generador.resolverVariable(acceso.getNombreMiembro());
+            case IDENTIFICADOR -> {
+                Simbolo simbolo = generador.contexto().getSimboloResuelto(acceso);
+                if (esAtributoInstancia(simbolo)) {
+                    String temp = generador.nuevoTemporal();
+                    generador.emitir("get_field", generador.resolverVariable("this"),
+                            acceso.getNombreMiembro(), temp);
+                    yield temp;
+                }
+                yield generador.resolverVariable(acceso.getNombreMiembro());
+            }
             case MIEMBRO -> {
                 String baseOp = acceso.getBase().generarExpresion(generador);
                 String temp = generador.nuevoTemporal();
@@ -56,6 +71,10 @@ public final class GeneradorAcceso {
             case LLAMADA_GLOBAL -> generarLlamadaGlobal(generador, acceso);
             case LLAMADA_ENCADENADA -> generarLlamadaEncadenada(generador, acceso);
         };
+    }
+
+    private static boolean esAtributoInstancia(Simbolo simbolo) {
+        return simbolo != null && simbolo.esVariable() && simbolo.getClaseDeclarante() != null;
     }
 
     /**
@@ -79,17 +98,20 @@ public final class GeneradorAcceso {
         for (int k = 0; k < todosIndices.size(); k++) {
             NodoExpresion indice = todosIndices.get(k);
             String indiceOp = indice == null ? "0" : indice.generarExpresion(generador);
+            String dimension = k < dimensiones.size() ? dimensiones.get(k) : null;
+            if (k < dimensionesCabecera && baseOp != null
+                    && !esDimensionConstante(dimension)) {
+                // Para dimensiones dinámicas se consulta la cabecera real del arreglo,
+                // que puede diferir del valor original usado al reservarlo.
+                dimension = generador.nuevoTemporal();
+                generador.emitirAsignacion(baseOp + "[" + k + "]", dimension);
+            }
+            if (dimension != null && !dimension.isBlank()) {
+                generador.emitir("check_index", indiceOp, dimension, null);
+            }
             if (k == 0) {
                 indiceLineal = indiceOp;
                 continue;
-            }
-            String dimension = k < dimensiones.size() ? dimensiones.get(k) : null;
-            if ((dimension == null || dimension.isBlank() || "0".equals(dimension))
-                    && k < dimensionesCabecera && baseOp != null) {
-                // Las dimensiones también se guardan en la cabecera del arreglo
-                // para conservarlas al cruzar funciones o campos de objetos.
-                dimension = generador.nuevoTemporal();
-                generador.emitirAsignacion(baseOp + "[" + k + "]", dimension);
             }
             if (dimension != null && !dimension.isBlank() && !"0".equals(dimension)) {
                 String producto = generador.nuevoTemporal();
@@ -107,6 +129,16 @@ public final class GeneradorAcceso {
             indiceLineal = desplazamiento;
         }
         return new AccesoArreglo(baseOp, indiceLineal);
+    }
+
+    private static boolean esDimensionConstante(String dimension) {
+        if (dimension == null || dimension.isBlank() || "0".equals(dimension)) return false;
+        try {
+            Integer.parseInt(dimension.trim());
+            return true;
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
     }
 
     private static NodoExpresion recolectarIndices(NodoAcceso acceso,

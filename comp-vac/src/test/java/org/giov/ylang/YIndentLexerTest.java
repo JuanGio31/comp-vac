@@ -16,7 +16,6 @@ public class YIndentLexerTest {
     @Test
     public void aceptaComentariosAntesDeFuncionesYEntreDefiniciones() {
         String fuente = """
-                package prueba.indentacion
                 %funciones
                     // comentario anterior a la primera función
                 ## comentario de bloque
@@ -49,7 +48,6 @@ public class YIndentLexerTest {
     @Test
     public void cierraElBloqueTrasRetornarAntesDeLaSiguienteFuncion() {
         String fuente = """
-                package prueba.indentacion
                 %funciones
                 definir obtener():
                     retornar
