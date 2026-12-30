@@ -3,8 +3,8 @@ package org.giov.ri.cuadrupla;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.nodos.expresiones.NodoAcceso;
 import org.giov.ast.nodos.expresiones.NodoAcceso.FormaAcceso;
-import org.giov.sym.Simbolo;
-import org.giov.tipos.Arreglo;
+import org.giov.simbolos.modelo.Simbolo;
+import org.giov.tipos.compuestos.Arreglo;
 import org.giov.tipos.Tipo;
 
 import java.util.ArrayList;
@@ -39,7 +39,7 @@ public final class GeneradorAcceso {
                 yield generador.lugarDirecto(indice.operando());
             }
             default -> throw new UnsupportedOperationException(
-                    "Lugar TAC no implementado para el acceso " + acceso.getForma());
+                    "Lugar C3D no implementado para el acceso " + acceso.getForma());
         };
     }
 

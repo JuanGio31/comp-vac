@@ -8,10 +8,10 @@ import org.giov.ast.nodos.sentencias.NodoLeer;
 import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.EvaluadorConstantes;
-import org.giov.sym.ModificadorAcceso;
-import org.giov.sym.Simbolo;
-import org.giov.tipos.Arreglo;
-import org.giov.tipos.Estructura;
+import org.giov.simbolos.modelo.ModificadorAcceso;
+import org.giov.simbolos.modelo.Simbolo;
+import org.giov.tipos.compuestos.Arreglo;
+import org.giov.tipos.compuestos.Estructura;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
 

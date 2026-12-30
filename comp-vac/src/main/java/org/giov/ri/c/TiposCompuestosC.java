@@ -2,7 +2,7 @@ package org.giov.ri.c;
 
 import org.giov.semantico.ColeccionContext;
 import org.giov.tipos.Tipo;
-import org.giov.tipos.TipoCompuesto;
+import org.giov.tipos.compuestos.TipoCompuesto;
 
 final class TiposCompuestosC {
 

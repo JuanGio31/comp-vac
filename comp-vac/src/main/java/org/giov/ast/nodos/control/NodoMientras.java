@@ -102,7 +102,7 @@ public class NodoMientras extends NodoSentencia {
             }
             generador.emitirEtiqueta(lFin);
         } catch (Exception e) {
-            throw new IllegalStateException("Error al cerrar ámbito TAC", e);
+            throw new IllegalStateException("Error al cerrar ámbito de generación C3D", e);
         } finally {
             generador.desapilarContinuar();
             generador.desapilarSalida();

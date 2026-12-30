@@ -1,6 +1,11 @@
 package org.giov.tipos;
 
-import org.giov.ui.FilaTipo;
+import org.giov.tipos.compuestos.Arreglo;
+import org.giov.tipos.compuestos.Clase;
+import org.giov.tipos.compuestos.Estructura;
+import org.giov.tipos.especiales.TipoError;
+import org.giov.tipos.especiales.TipoVoid;
+import org.giov.tipos.primitivos.Primitivo;
 
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -2,8 +2,8 @@ package org.giov.ri.cuadrupla;
 
 import org.giov.ast.NodoAST;
 import org.giov.ast.nodos.declaraciones.NodoParametro;
-import org.giov.sym.Simbolo;
-import org.giov.tipos.Clase;
+import org.giov.simbolos.modelo.Simbolo;
+import org.giov.tipos.compuestos.Clase;
 import org.giov.tipos.Tipo;
 
 import java.util.List;

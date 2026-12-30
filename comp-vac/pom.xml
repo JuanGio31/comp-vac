@@ -20,6 +20,10 @@
             <id>jetbrains-intellij-dependencies</id>
             <url>https://packages.jetbrains.team/maven/p/ij/intellij-dependencies</url>
         </repository>
+        <repository>
+            <id>rars-project-bundle</id>
+            <url>file://${project.basedir}/lib/maven-repository</url>
+        </repository>
     </repositories>
 
     <dependencies>
@@ -66,6 +70,12 @@
             <groupId>org.giov</groupId>
             <artifactId>ide-ui</artifactId>
             <version>1.0.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.giov.vendor</groupId>
+            <artifactId>rars</artifactId>
+            <version>1.6</version>
         </dependency>
     </dependencies>
 

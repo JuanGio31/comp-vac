@@ -3,9 +3,9 @@ package org.giov.ri.cuadrupla;
 import org.giov.ast.NodoAST;
 import org.giov.ast.nodos.declaraciones.NodoParametro;
 import org.giov.semantico.ColeccionContext;
-import org.giov.sym.Simbolo;
+import org.giov.simbolos.modelo.Simbolo;
 import org.giov.tipos.Tipo;
-import org.giov.tipos.TipoCompuesto;
+import org.giov.tipos.compuestos.TipoCompuesto;
 
 import java.util.List;
 import java.util.Objects;
@@ -39,7 +39,7 @@ public class GeneradorCuadruplas {
                     + nodo.getClass().getSimpleName());
         }
         if (t.esError()) {
-            throw new IllegalStateException("No se genera TAC para nodos con tipo de error: "
+            throw new IllegalStateException("No se genera C3D para nodos con tipo de error: "
                     + nodo.getClass().getSimpleName());
         }
         return t;
@@ -112,12 +112,12 @@ public class GeneradorCuadruplas {
     }
 
     public void nodoNoImplementado(NodoAST nodo) {
-        throw new UnsupportedOperationException("Emisión 3CD no implementada para "
+        throw new UnsupportedOperationException("Emisión C3D no implementada para "
                 + nodo.getClass().getSimpleName());
     }
 
     public String expresionNoImplementada(NodoAST nodo) {
-        throw new UnsupportedOperationException("Emisión de expresión 3CD no implementada para "
+        throw new UnsupportedOperationException("Emisión de expresión C3D no implementada para "
                 + nodo.getClass().getSimpleName());
     }
 

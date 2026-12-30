@@ -7,7 +7,7 @@ import org.giov.ast.nodos.expresiones.NodoAcceso;
 import org.giov.ast.nodos.expresiones.NodoInitArreglo;
 import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
-import org.giov.tipos.Arreglo;
+import org.giov.tipos.compuestos.Arreglo;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
 

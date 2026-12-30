@@ -1,8 +1,8 @@
 package org.giov.ri.c;
 
 import org.giov.ri.cuadrupla.Cuadrupla;
-import org.giov.sym.Simbolo;
-import org.giov.tipos.Arreglo;
+import org.giov.simbolos.modelo.Simbolo;
+import org.giov.tipos.compuestos.Arreglo;
 import org.giov.tipos.Tipo;
 
 import java.util.*;

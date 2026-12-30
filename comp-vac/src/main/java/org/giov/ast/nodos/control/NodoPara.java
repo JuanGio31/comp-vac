@@ -113,7 +113,7 @@ public class NodoPara extends NodoSentencia {
                 generador.desapilarSalida();
             }
         } catch (Exception e) {
-            throw new IllegalStateException("Error al cerrar ámbito TAC", e);
+            throw new IllegalStateException("Error al cerrar ámbito de generación C3D", e);
         }
     }
 }

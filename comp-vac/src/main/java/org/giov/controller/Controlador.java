@@ -6,10 +6,10 @@ import org.giov.ri.c.GeneradorC;
 import org.giov.ri.c3d.Formateador3CD;
 import org.giov.ri.cuadrupla.Cuadrupla;
 import org.giov.ri.cuadrupla.GeneradorCuadruplas;
-import org.giov.riscv.GeneradorRiscV;
+import org.giov.riscv.generador.GeneradorRiscV;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ErrorReporter;
-import org.giov.sym.TablaSimbolos;
+import org.giov.simbolos.tabla.TablaSimbolos;
 import org.giov.tipos.TablaTipos;
 
 import java.io.IOException;

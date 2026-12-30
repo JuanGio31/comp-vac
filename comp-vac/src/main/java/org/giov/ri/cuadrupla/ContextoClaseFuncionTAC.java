@@ -1,6 +1,6 @@
 package org.giov.ri.cuadrupla;
 
-import org.giov.tipos.TipoCompuesto;
+import org.giov.tipos.compuestos.TipoCompuesto;
 
 /**
  * Mantiene el contexto de clase y función que se está generando actualmente.

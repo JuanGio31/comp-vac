@@ -6,7 +6,7 @@ import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.ri.cuadrupla.GeneradorInicializador;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ResolutorInicializador;
-import org.giov.tipos.Arreglo;
+import org.giov.tipos.compuestos.Arreglo;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
 

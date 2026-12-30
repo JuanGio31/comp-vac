@@ -2,8 +2,8 @@ package org.giov.ast.nodos.declaraciones;
 
 import org.giov.ast.NodoAST;
 import org.giov.semantico.ColeccionContext;
-import org.giov.sym.Simbolo;
-import org.giov.tipos.Estructura;
+import org.giov.simbolos.modelo.Simbolo;
+import org.giov.tipos.compuestos.Estructura;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Lenguaje;
 import org.giov.utils.Posicion;

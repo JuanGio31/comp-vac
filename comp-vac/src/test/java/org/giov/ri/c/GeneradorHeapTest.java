@@ -3,10 +3,10 @@ package org.giov.ri.c;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ErrorReporter;
 import org.giov.ri.cuadrupla.Cuadrupla;
-import org.giov.sym.TablaSimbolos;
-import org.giov.tipos.Arreglo;
+import org.giov.simbolos.tabla.TablaSimbolos;
+import org.giov.tipos.compuestos.Arreglo;
 import org.giov.tipos.CategoriaTipo;
-import org.giov.tipos.Clase;
+import org.giov.tipos.compuestos.Clase;
 import org.giov.tipos.TablaTipos;
 import org.junit.Test;
 

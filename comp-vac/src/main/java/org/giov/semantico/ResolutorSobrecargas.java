@@ -1,6 +1,6 @@
 package org.giov.semantico;
 
-import org.giov.sym.Simbolo;
+import org.giov.simbolos.modelo.Simbolo;
 import org.giov.tipos.Tipo;
 
 import java.util.List;

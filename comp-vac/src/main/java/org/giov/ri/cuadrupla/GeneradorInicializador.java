@@ -2,8 +2,8 @@ package org.giov.ri.cuadrupla;
 
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.nodos.expresiones.NodoInitArreglo;
-import org.giov.tipos.Arreglo;
-import org.giov.tipos.Estructura;
+import org.giov.tipos.compuestos.Arreglo;
+import org.giov.tipos.compuestos.Estructura;
 import org.giov.tipos.Tipo;
 
 import java.util.ArrayList;

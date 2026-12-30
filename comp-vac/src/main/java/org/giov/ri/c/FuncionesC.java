@@ -2,9 +2,9 @@ package org.giov.ri.c;
 
 import org.giov.ri.cuadrupla.Cuadrupla;
 import org.giov.semantico.ColeccionContext;
-import org.giov.sym.Scope;
-import org.giov.sym.Simbolo;
-import org.giov.tipos.Clase;
+import org.giov.simbolos.ambito.Scope;
+import org.giov.simbolos.modelo.Simbolo;
+import org.giov.tipos.compuestos.Clase;
 import org.giov.tipos.Tipo;
 
 import java.util.HashMap;

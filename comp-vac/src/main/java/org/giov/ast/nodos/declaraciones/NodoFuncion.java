@@ -5,9 +5,9 @@ import org.giov.ast.NodoSentencia;
 import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ScopeSemantico;
-import org.giov.sym.ModificadorAcceso;
-import org.giov.sym.Simbolo;
-import org.giov.tipos.Clase;
+import org.giov.simbolos.modelo.ModificadorAcceso;
+import org.giov.simbolos.modelo.Simbolo;
+import org.giov.tipos.compuestos.Clase;
 import org.giov.tipos.Tipo;
 import org.giov.utils.Posicion;
 
@@ -205,7 +205,7 @@ public class NodoFuncion extends NodoAST {
                 }
             }
         } catch (Exception e) {
-            throw new IllegalStateException("Error al cerrar ámbito TAC", e);
+            throw new IllegalStateException("Error al cerrar ámbito de generación C3D", e);
         } finally {
             generador.emitir("func_end", etiquetaFunc, null, null);
             generador.setFuncionActual(null);

@@ -110,7 +110,8 @@ public class Formateador3CD {
             case "index_addr" -> line(sb, r + " = &" + a1 + "[" + a2 + "]");
             case "field_addr" -> line(sb, r + " = &" + a1 + "." + a2);
             case "store" -> line(sb, "*" + r + " = " + a1);
-            default -> line(sb, "; op no soportada: " + op + " " + a1 + " " + a2 + " -> " + r);
+            default -> line(sb, "; Error C3D: operación no soportada: "
+                    + op + " " + a1 + " " + a2 + " -> " + r);
         }
     }
 

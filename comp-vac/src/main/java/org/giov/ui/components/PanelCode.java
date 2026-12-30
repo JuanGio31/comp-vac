@@ -61,12 +61,14 @@ public class PanelCode extends JPanel {
     }
 
     public void setCodigoDerecha(String codigo) {
-        codigoDerecha.setText(codigo);
+        codigoDerecha.setText(codigo == null ? "" : codigo);
+        ResaltadorCodigoC.resaltar(codigoDerecha);
         codigoDerecha.setCaretPosition(0);
     }
 
     public void setCodigoRiscV(String codigo) {
-        codigoRiscV.setText(codigo);
+        codigoRiscV.setText(codigo == null ? "" : codigo);
+        ResaltadorCodigoRiscV.resaltar(codigoRiscV);
         codigoRiscV.setCaretPosition(0);
     }
 
@@ -79,6 +81,10 @@ public class PanelCode extends JPanel {
 
     public JTextPane getCodigoDerecha() {
         return codigoDerecha;
+    }
+
+    public JTextPane getCodigoRiscV() {
+        return codigoRiscV;
     }
 
     public JTabbedPane getTabs() {

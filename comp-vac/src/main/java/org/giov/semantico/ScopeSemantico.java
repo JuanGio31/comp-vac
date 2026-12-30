@@ -1,6 +1,6 @@
 package org.giov.semantico;
 
-import org.giov.sym.TablaSimbolos;
+import org.giov.simbolos.tabla.TablaSimbolos;
 
 /**
  * Representa un scope abierto en la tabla de símbolos. Al cerrarse, sale del

@@ -13,6 +13,14 @@ import org.giov.ui.components.BotonesEstilo;
 import org.giov.ui.components.EditorTabbedPane;
 import org.giov.ui.components.MiniConsolaPanel;
 import org.giov.ui.components.PanelCode;
+import org.giov.ui.components.PanelNotificaciones;
+import org.giov.ui.components.ResaltadorSintaxis;
+import org.giov.ui.components.TablaCuadruplasPanel;
+import org.giov.ui.components.TablaErroresReport;
+import org.giov.ui.components.TablaSimbolosPanel;
+import org.giov.ui.components.TablaTiposPanel;
+import org.giov.ui.views.PanelVistas;
+import org.giov.ui.views.VistaRiscV;
 import org.giov.utils.ArchivoC;
 
 import javax.swing.*;
@@ -48,11 +56,15 @@ public class IdeView {
     private final JFrame frame;
     private final BottomDockPanel panelInferior = new BottomDockPanel();
     private final MiniConsolaPanel terminal = new MiniConsolaPanel();
+    private final VistaRiscV vistaRiscV;
+    private final PanelNotificaciones notificaciones = new PanelNotificaciones();
     private Path raizProyecto = Path.of(".").toAbsolutePath();
     private PanelCode c3d = new PanelCode();
+    private ResultadoAnalisis ultimoResultado;
 
     public IdeView(Controlador controlador) {
         this.controlador = controlador;
+        vistaRiscV = new VistaRiscV();
         editores = new EditorTabbedPane(context);
         StatusBar barraEstado = new StatusBar(context);
 
@@ -89,6 +101,10 @@ public class IdeView {
                 .bottom(panelInferior)
                 .statusBar(barraEstado)
                 .build();
+        frame.getContentPane().add(notificaciones, BorderLayout.EAST);
+        frame.setContentPane(new PanelVistas(frame.getContentPane(), vistaRiscV));
+        frame.pack();
+        frame.setLocationRelativeTo(null);
         frame.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
@@ -209,36 +225,33 @@ public class IdeView {
         abrir.setToolTipText("Abre un archivo desde disco");
         abrir.addActionListener(e -> abrirArchivo());
 
-        JButton analizar = BotonesEstilo.crear("Analizar", BotonesEstilo.PASTEL_VERDE, BotonesEstilo.TEXTO_VERDE);
-        configurarBotonToolbar(analizar, "icons/play.svg", 112);
-        analizar.setToolTipText("Análisis Semántico");
-        analizar.addActionListener(e -> recolectar());
-
         JButton guardar = BotonesEstilo.crear("Guardar", BotonesEstilo.PASTEL_AMBAR, BotonesEstilo.TEXTO_AMBAR);
         configurarBotonToolbar(guardar, "icons/save.svg", 104);
         guardar.setToolTipText("Guarda el archivo activo en disco");
         guardar.addActionListener(e -> guardar());
+
+        JButton analizar = BotonesEstilo.crear("Analizar", BotonesEstilo.PASTEL_VERDE, BotonesEstilo.TEXTO_VERDE);
+        configurarBotonToolbar(analizar, "icons/play.svg", 112);
+        analizar.setToolTipText("Analiza el proyecto y genera IR, C y RISC-V");
+        analizar.addActionListener(e -> recolectar(analizar));
+
+        JButton runC = BotonesEstilo.crear("Run C", BotonesEstilo.PASTEL_NEUTRO, BotonesEstilo.TEXTO_NEUTRO);
+        configurarBotonToolbar(runC, "icons/c.svg", 100);
+        runC.setToolTipText("Compila y ejecuta el código C generado");
+        runC.addActionListener(e -> ejecutarC(runC));
 
         JButton limpiar = BotonesEstilo.crear("Limpiar", BotonesEstilo.PASTEL_CORAL, BotonesEstilo.TEXTO_CORAL);
         configurarBotonToolbar(limpiar, "icons/clear.svg", 100);
         limpiar.setToolTipText("Limpia la salida de la terminal");
         limpiar.addActionListener(e -> terminal.limpiar());
 
-
-        JButton runC = BotonesEstilo.crear("Run C", BotonesEstilo.PASTEL_NEUTRO, BotonesEstilo.TEXTO_NEUTRO);
-        configurarBotonToolbar(runC, "icons/c.svg", 100);
-        runC.setToolTipText("Compilar y ejecutar el código C");
-        runC.addActionListener(e -> ejecutarC(runC));
-
         barra.add(abrir);
-        barra.addSeparator();
-        barra.add(analizar);
-        barra.addSeparator();
         barra.add(guardar);
         barra.addSeparator();
-        barra.add(limpiar);
-        barra.addSeparator();
+        barra.add(analizar);
         barra.add(runC);
+        barra.addSeparator();
+        barra.add(limpiar);
         return barra;
     }
 
@@ -269,13 +282,19 @@ public class IdeView {
         String ruta = editor != null ? editor.getFilePath() : null;
         if (ruta == null) {
             context.statusChanged("El archivo activo no tiene ruta asignada");
+            notificaciones.notificar(PanelNotificaciones.Tipo.ADVERTENCIA,
+                    "Guardar", "El archivo activo no tiene ruta asignada.");
             return;
         }
         try {
             Files.writeString(Path.of(ruta), editor.getText(), StandardCharsets.UTF_8);
             context.statusChanged("Guardado: " + ruta);
+            notificaciones.notificar(PanelNotificaciones.Tipo.EXITO,
+                    "Archivo guardado", Path.of(ruta).getFileName().toString());
         } catch (IOException e) {
             context.statusChanged("No se pudo guardar: " + e.getMessage());
+            notificaciones.notificar(PanelNotificaciones.Tipo.ERROR,
+                    "Error al guardar", e.getMessage());
         }
     }
 
@@ -283,24 +302,35 @@ public class IdeView {
         Path ruta = rutaParaAnalizar();
         if (ruta == null) {
             context.statusChanged("No hay una ruta de proyecto para compilar.");
+            notificaciones.notificar(PanelNotificaciones.Tipo.ADVERTENCIA,
+                    "Run C", "No hay una ruta de proyecto para compilar.");
+            return;
+        }
+        if (ultimoResultado == null) {
+            context.statusChanged("Primero analiza el proyecto.");
+            notificaciones.notificar(PanelNotificaciones.Tipo.ADVERTENCIA,
+                    "Run C", "Primero ejecuta Analizar para generar el código C.");
+            return;
+        }
+        if (!ultimoResultado.errores().isEmpty()) {
+            context.statusChanged("No se generó C porque el análisis encontró errores.");
+            notificaciones.notificar(PanelNotificaciones.Tipo.ERROR,
+                    "Run C", "Corrige los errores del análisis antes de ejecutar C.");
             return;
         }
 
+        String codigoC = ultimoResultado.salidaC();
         boton.setEnabled(false);
-        terminal.escribirSalida("Analizando el proyecto para generar el código C...");
+        terminal.escribirSalida("Compilando el código C generado...");
         new SwingWorker<Void, Void>() {
-            private ResultadoAnalisis resultado;
             private Path archivoC;
             private Path ejecutable;
             private String salidaCompilacion = "";
 
             @Override
             protected Void doInBackground() throws Exception {
-                resultado = controlador.analizar(ruta.toAbsolutePath());
-                if (!resultado.errores().isEmpty()) return null;
-
                 Path directorioSalida = ruta.toAbsolutePath().resolve("target").resolve("generated-c");
-                archivoC = ArchivoC.crearArchivo(resultado.salidaC(), directorioSalida);
+                archivoC = ArchivoC.crearArchivo(codigoC, directorioSalida);
                 String sufijoEjecutable = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win")
                         ? ".exe" : "";
                 ejecutable = directorioSalida.resolve("programa_generado" + sufijoEjecutable);
@@ -317,24 +347,21 @@ public class IdeView {
             @Override
             protected void done() {
                 try {
-                    if (resultado != null) actualizarResultadoAnalisis(resultado);
                     get();
-                    if (resultado == null) return;
-                    if (!resultado.errores().isEmpty()) {
-                        context.statusChanged("No se generó C porque el análisis encontró errores.");
-                        return;
-                    }
-
                     terminal.escribirSalida("Archivo C generado: " + archivoC);
                     if (!salidaCompilacion.isBlank()) terminal.escribirSalida(salidaCompilacion.stripTrailing());
                     terminal.escribirSalida("Compilación exitosa. Ejecutando el programa...");
                     terminal.ejecutarProceso(List.of(ejecutable.toString()), ejecutable.getParent().toFile());
                     context.statusChanged("Programa C ejecutándose");
+                    notificaciones.notificar(PanelNotificaciones.Tipo.EXITO,
+                            "Compilación exitosa", "Ejecutando programa C.");
                 } catch (Exception ex) {
                     if (!salidaCompilacion.isBlank()) terminal.escribirSalida(salidaCompilacion.stripTrailing());
                     Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
                     terminal.escribirSalida("Error al compilar o ejecutar C: " + causa.getMessage());
                     context.statusChanged("Error al compilar el código C");
+                    notificaciones.notificar(PanelNotificaciones.Tipo.ERROR,
+                            "Error de compilación", causa.getMessage());
                 } finally {
                     boton.setEnabled(true);
                 }
@@ -398,7 +425,8 @@ public class IdeView {
         return raizProyecto;
     }
 
-    private void recolectar() {
+    private void recolectar(JButton boton) {
+        ultimoResultado = null;
         tablaErrores.setErrores(List.of());
         panelTipos.setFilas(List.of());
         panelSimbolos.setFilas(List.of());
@@ -408,27 +436,53 @@ public class IdeView {
         if (ruta == null) {
             actualizarReporte(List.of("No hay una ruta de proyecto para analizar."));
             context.statusChanged("Análisis cancelado");
+            notificaciones.notificar(PanelNotificaciones.Tipo.ADVERTENCIA,
+                    "Análisis", "No hay una ruta de proyecto para analizar.");
             return;
         }
-        try {
-            ResultadoAnalisis resultado = controlador.analizar(ruta.toAbsolutePath());
-            actualizarResultadoAnalisis(resultado);
-        } catch (IOException e) {
-            String mensaje = "Error al cargar el proyecto: " + e.getMessage();
-            actualizarReporte(List.of("[ERROR] " + mensaje));
-            context.statusChanged("Error al analizar");
-            return;
-        }
-        context.statusChanged("Análisis finalizado");
+        boton.setEnabled(false);
+        new SwingWorker<ResultadoAnalisis, Void>() {
+            @Override
+            protected ResultadoAnalisis doInBackground() throws Exception {
+                return controlador.analizar(ruta.toAbsolutePath());
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    ResultadoAnalisis resultado = get();
+                    actualizarResultadoAnalisis(resultado);
+                    context.statusChanged("Análisis finalizado");
+                    if (resultado.errores().isEmpty()) {
+                        notificaciones.notificar(PanelNotificaciones.Tipo.EXITO,
+                                "Análisis exitoso", "IR, C y RISC-V listos.");
+                    } else {
+                        notificaciones.notificar(PanelNotificaciones.Tipo.ERROR,
+                                "Errores en el análisis",
+                                "Se encontraron " + resultado.errores().size() + " error(es). Revisa el reporte.");
+                    }
+                } catch (Exception e) {
+                    Throwable causa = e.getCause() != null ? e.getCause() : e;
+                    String mensaje = "Error al cargar el proyecto: " + causa.getMessage();
+                    actualizarReporte(List.of("[ERROR] " + mensaje));
+                    context.statusChanged("Error al analizar");
+                    notificaciones.notificar(PanelNotificaciones.Tipo.ERROR, "Error al analizar", mensaje);
+                } finally {
+                    boton.setEnabled(true);
+                }
+            }
+        }.execute();
     }
 
     private void actualizarResultadoAnalisis(ResultadoAnalisis resultado) {
+        ultimoResultado = resultado;
         panelTipos.setFilas(resultado.filasTipos());
         panelSimbolos.setFilas(resultado.filasSimbolos());
         panelCuadruplas.setCuadruplas(resultado.cuadruplas());
         c3d.setCodigoIzquierda(resultado.c3d());
         c3d.setCodigoDerecha(resultado.salidaC());
         c3d.setCodigoRiscV(resultado.salidaRiscV());
+        vistaRiscV.setCodigoRiscV(resultado.salidaRiscV());
         actualizarReporte(resultado.errores());
         if (resultado.errores().isEmpty()) panelInferior.show("cuadruplas");
     }

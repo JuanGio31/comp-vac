@@ -1,8 +1,8 @@
 package org.giov.controller;
 
 import org.giov.ri.cuadrupla.Cuadrupla;
-import org.giov.ui.FilaSimbolo;
-import org.giov.ui.FilaTipo;
+import org.giov.simbolos.tabla.FilaSimbolo;
+import org.giov.tipos.FilaTipo;
 
 import java.util.List;
 import java.util.Objects;

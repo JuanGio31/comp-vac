@@ -1,15 +1,15 @@
 package org.giov.semantico;
 
 import org.giov.ast.NodoAST;
-import org.giov.sym.Simbolo;
-import org.giov.sym.TablaSimbolos;
-import org.giov.tipos.Arreglo;
-import org.giov.tipos.Clase;
+import org.giov.simbolos.modelo.Simbolo;
+import org.giov.simbolos.tabla.TablaSimbolos;
+import org.giov.tipos.compuestos.Arreglo;
+import org.giov.tipos.compuestos.Clase;
 import org.giov.tipos.TablaTipos;
 import org.giov.tipos.Tipo;
-import org.giov.tipos.TipoCompuesto;
-import org.giov.tipos.TipoNulo;
-import org.giov.tipos.TipoVoid;
+import org.giov.tipos.compuestos.TipoCompuesto;
+import org.giov.tipos.especiales.TipoNulo;
+import org.giov.tipos.especiales.TipoVoid;
 import org.giov.utils.Normalizar;
 
 import java.util.ArrayDeque;

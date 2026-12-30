@@ -12,7 +12,7 @@ import org.giov.ast.nodos.declaraciones.NodoFuncion;
 import org.giov.ast.nodos.declaraciones.NodoParametro;
 import org.giov.ast.nodos.expresiones.*;
 import org.giov.ast.nodos.sentencias.*;
-import org.giov.sym.ModificadorAcceso;
+import org.giov.simbolos.modelo.ModificadorAcceso;
 import org.giov.utils.Lenguaje;
 import org.giov.utils.Normalizar;
 import org.giov.utils.Posicion;

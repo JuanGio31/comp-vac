@@ -66,7 +66,7 @@ public class AccesoArregloLimitesTest {
 
         assertTrue(resultado.errores().toString(), resultado.errores().isEmpty());
         assertTrue(resultado.c3d(), resultado.c3d().contains("check_index"));
-        assertFalse(resultado.c3d(), resultado.c3d().contains("op no soportada: check_index"));
+        assertFalse(resultado.c3d(), resultado.c3d().contains("Error C3D: operación no soportada: check_index"));
         assertFalse(resultado.salidaC(), resultado.salidaC().contains("IndexPointerException"));
         assertFalse(resultado.salidaC(), resultado.salidaC().contains("EXIT_FAILURE"));
     }

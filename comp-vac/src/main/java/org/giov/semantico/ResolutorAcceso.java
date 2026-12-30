@@ -4,10 +4,10 @@ import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.nodos.expresiones.NodoAcceso;
 import org.giov.ast.nodos.expresiones.NodoThis;
-import org.giov.sym.Simbolo;
-import org.giov.tipos.Arreglo;
+import org.giov.simbolos.modelo.Simbolo;
+import org.giov.tipos.compuestos.Arreglo;
 import org.giov.tipos.Tipo;
-import org.giov.tipos.TipoCompuesto;
+import org.giov.tipos.compuestos.TipoCompuesto;
 
 import java.util.List;
 

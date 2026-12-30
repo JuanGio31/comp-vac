@@ -3,9 +3,9 @@ package org.giov.semantico;
 import org.giov.ast.NodoAST;
 import org.giov.ast.NodoExpresion;
 import org.giov.ast.nodos.expresiones.NodoAcceso;
-import org.giov.sym.Simbolo;
+import org.giov.simbolos.modelo.Simbolo;
 import org.giov.tipos.Tipo;
-import org.giov.tipos.TipoCompuesto;
+import org.giov.tipos.compuestos.TipoCompuesto;
 
 import java.util.ArrayList;
 import java.util.List;

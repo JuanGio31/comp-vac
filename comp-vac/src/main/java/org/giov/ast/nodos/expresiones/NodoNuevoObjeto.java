@@ -5,9 +5,9 @@ import org.giov.ast.NodoExpresion;
 import org.giov.ri.cuadrupla.GeneradorCuadruplas;
 import org.giov.semantico.ColeccionContext;
 import org.giov.semantico.ValidadorLlamadas;
-import org.giov.sym.Simbolo;
+import org.giov.simbolos.modelo.Simbolo;
 import org.giov.tipos.Tipo;
-import org.giov.tipos.TipoCompuesto;
+import org.giov.tipos.compuestos.TipoCompuesto;
 import org.giov.utils.Posicion;
 
 import java.util.ArrayList;
