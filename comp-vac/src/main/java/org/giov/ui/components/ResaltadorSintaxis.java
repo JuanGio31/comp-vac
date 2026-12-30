@@ -4,9 +4,9 @@ import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.Lexer;
 import org.antlr.v4.runtime.Token;
-import org.giov.piglatin.PigLatinLexer;
-import org.giov.ylang.YIndentLexer;
-import org.giov.zetariano.ZetarianoLexer;
+import org.giov.frontend.parser.piglatin.PigLatinLexer;
+import org.giov.frontend.parser.ylang.YIndentLexer;
+import org.giov.frontend.parser.zetariano.ZetarianoLexer;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -214,45 +214,69 @@ public final class ResaltadorSintaxis {
 
     private static ConfiguracionLexer configuracionY() {
         Map<Integer, Color> colores = new HashMap<>();
-        agregar(colores, COLOR_KEYWORD, org.giov.ylang.LanguajeYLexer.SEC_ESTRUCTURAS,
-                org.giov.ylang.LanguajeYLexer.SEC_FUNCIONES, org.giov.ylang.LanguajeYLexer.ESTRUCTURA,
-                org.giov.ylang.LanguajeYLexer.DEFINIR,
-                org.giov.ylang.LanguajeYLexer.RETORNAR, org.giov.ylang.LanguajeYLexer.SI,
-                org.giov.ylang.LanguajeYLexer.ENTONCES, org.giov.ylang.LanguajeYLexer.SINO,
-                org.giov.ylang.LanguajeYLexer.CONTRARIO, org.giov.ylang.LanguajeYLexer.ELEGIR,
-                org.giov.ylang.LanguajeYLexer.CASO, org.giov.ylang.LanguajeYLexer.SIEMPRE,
-                org.giov.ylang.LanguajeYLexer.PARA, org.giov.ylang.LanguajeYLexer.MIENTRAS,
-                org.giov.ylang.LanguajeYLexer.HACER, org.giov.ylang.LanguajeYLexer.CONTINUAR,
-                org.giov.ylang.LanguajeYLexer.ROMPER, org.giov.ylang.LanguajeYLexer.IMPRIMIR,
-                org.giov.ylang.LanguajeYLexer.LEER);
-        agregar(colores, COLOR_TIPO, org.giov.ylang.LanguajeYLexer.ENTERO,
-                org.giov.ylang.LanguajeYLexer.FLOTANTE, org.giov.ylang.LanguajeYLexer.CADENA,
-                org.giov.ylang.LanguajeYLexer.CARACTER, org.giov.ylang.LanguajeYLexer.BOOL);
-        agregar(colores, COLOR_CONSTANTE, org.giov.ylang.LanguajeYLexer.VERDADERO,
-                org.giov.ylang.LanguajeYLexer.FALSO);
-        agregar(colores, COLOR_NUMERO, org.giov.ylang.LanguajeYLexer.FLOAT,
-                org.giov.ylang.LanguajeYLexer.INT);
-        agregar(colores, COLOR_TEXTO, org.giov.ylang.LanguajeYLexer.STRING,
-                org.giov.ylang.LanguajeYLexer.CHAR);
-        agregar(colores, COLOR_OPERADOR, org.giov.ylang.LanguajeYLexer.ARROW,
-                org.giov.ylang.LanguajeYLexer.COLON, org.giov.ylang.LanguajeYLexer.SEMI,
-                org.giov.ylang.LanguajeYLexer.COMMA, org.giov.ylang.LanguajeYLexer.DOT,
-                org.giov.ylang.LanguajeYLexer.LPAREN, org.giov.ylang.LanguajeYLexer.RPAREN,
-                org.giov.ylang.LanguajeYLexer.LBRACKET, org.giov.ylang.LanguajeYLexer.RBRACKET,
-                org.giov.ylang.LanguajeYLexer.LBRACE, org.giov.ylang.LanguajeYLexer.RBRACE,
-                org.giov.ylang.LanguajeYLexer.INC, org.giov.ylang.LanguajeYLexer.DEC,
-                org.giov.ylang.LanguajeYLexer.EQ, org.giov.ylang.LanguajeYLexer.NEQ,
-                org.giov.ylang.LanguajeYLexer.LTEQ, org.giov.ylang.LanguajeYLexer.GTEQ,
-                org.giov.ylang.LanguajeYLexer.LT, org.giov.ylang.LanguajeYLexer.GT,
-                org.giov.ylang.LanguajeYLexer.AND, org.giov.ylang.LanguajeYLexer.OR,
-                org.giov.ylang.LanguajeYLexer.NOT, org.giov.ylang.LanguajeYLexer.ASSIGN,
-                org.giov.ylang.LanguajeYLexer.PLUS, org.giov.ylang.LanguajeYLexer.MINUS,
-                org.giov.ylang.LanguajeYLexer.TIMES, org.giov.ylang.LanguajeYLexer.DIV,
-                org.giov.ylang.LanguajeYLexer.MOD);
-        agregar(colores, COLOR_COMENTARIO, org.giov.ylang.LanguajeYLexer.COMMENT,
-                org.giov.ylang.LanguajeYLexer.LINE_COMMENT);
+        agregar(colores, COLOR_KEYWORD, org.giov.frontend.parser.ylang.LanguajeYLexer.SEC_ESTRUCTURAS,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.SEC_FUNCIONES,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.ESTRUCTURA,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.DEFINIR,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.RETORNAR,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.SI,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.ENTONCES,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.SINO,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.CONTRARIO,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.ELEGIR,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.CASO,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.SIEMPRE,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.PARA,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.MIENTRAS,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.HACER,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.CONTINUAR,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.ROMPER,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.IMPRIMIR,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.LEER);
+        agregar(colores, COLOR_TIPO, org.giov.frontend.parser.ylang.LanguajeYLexer.ENTERO,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.FLOTANTE,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.CADENA,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.CARACTER,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.BOOL);
+        agregar(colores, COLOR_CONSTANTE, org.giov.frontend.parser.ylang.LanguajeYLexer.VERDADERO,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.FALSO);
+        agregar(colores, COLOR_NUMERO, org.giov.frontend.parser.ylang.LanguajeYLexer.FLOAT,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.INT);
+        agregar(colores, COLOR_TEXTO, org.giov.frontend.parser.ylang.LanguajeYLexer.STRING,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.CHAR);
+        agregar(colores, COLOR_OPERADOR, org.giov.frontend.parser.ylang.LanguajeYLexer.ARROW,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.COLON,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.SEMI,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.COMMA,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.DOT,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.LPAREN,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.RPAREN,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.LBRACKET,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.RBRACKET,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.LBRACE,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.RBRACE,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.INC,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.DEC,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.EQ,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.NEQ,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.LTEQ,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.GTEQ,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.LT,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.GT,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.AND,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.OR,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.NOT,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.ASSIGN,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.PLUS,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.MINUS,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.TIMES,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.DIV,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.MOD);
+        agregar(colores, COLOR_COMENTARIO, org.giov.frontend.parser.ylang.LanguajeYLexer.COMMENT,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.LINE_COMMENT);
         return new ConfiguracionLexer(YIndentLexer::new, Map.copyOf(colores),
-                Set.of(org.giov.ylang.LanguajeYLexer.COMMENT, org.giov.ylang.LanguajeYLexer.LINE_COMMENT), false);
+                Set.of(org.giov.frontend.parser.ylang.LanguajeYLexer.COMMENT,
+                        org.giov.frontend.parser.ylang.LanguajeYLexer.LINE_COMMENT), false);
     }
 
     private static ConfiguracionLexer configuracionZetariano() {

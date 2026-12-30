@@ -1,6 +1,6 @@
 package org.giov.ui.components;
 
-import org.giov.tipos.FilaTipo;
+import org.giov.frontend.types.FilaTipo;
 
 import javax.swing.*;
 import javax.swing.table.AbstractTableModel;
@@ -24,7 +24,7 @@ public class TablaTiposPanel extends JPanel {
     }
 
     private static class Modelo extends AbstractTableModel {
-        private final String[] columnas = {"Tipo", "Categoría", "Bytes", "Alineación", "Origen"};
+        private final String[] columnas = {"Tipo", "Categoría", "Bytes", "Alineación", "Origen", "Detalle"};
         private final List<FilaTipo> filas = new ArrayList<>();
 
         void setFilas(List<FilaTipo> nuevas) {
@@ -56,7 +56,8 @@ public class TablaTiposPanel extends JPanel {
                 case 1 -> fila.categoria();
                 case 2 -> fila.bytes();
                 case 3 -> fila.alineacion();
-                default -> fila.origen();
+                case 4 -> fila.origen();
+                default -> fila.detalle();
             };
         }
     }

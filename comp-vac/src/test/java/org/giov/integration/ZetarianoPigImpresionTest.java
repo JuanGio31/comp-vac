@@ -1,8 +1,8 @@
 package org.giov.integration;
 
-import org.giov.controller.Controlador;
-import org.giov.controller.ResultadoAnalisis;
-import org.giov.core.CargadorProyectoAST;
+import org.giov.app.Controlador;
+import org.giov.app.ResultadoAnalisis;
+import org.giov.project.CargadorProyectoAST;
 import org.junit.Assume;
 import org.junit.Rule;
 import org.junit.Test;

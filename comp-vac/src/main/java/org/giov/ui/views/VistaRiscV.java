@@ -1,6 +1,6 @@
 package org.giov.ui.views;
 
-import org.giov.riscv.simulador.SimuladorRiscV;
+import org.giov.backend.riscv.simulador.SimuladorRiscV;
 import rars.AssemblyException;
 
 import javax.swing.*;

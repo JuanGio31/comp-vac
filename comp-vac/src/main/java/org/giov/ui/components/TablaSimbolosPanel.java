@@ -1,6 +1,6 @@
 package org.giov.ui.components;
 
-import org.giov.simbolos.tabla.FilaSimbolo;
+import org.giov.frontend.symbols.tabla.FilaSimbolo;
 
 import javax.swing.*;
 import javax.swing.table.AbstractTableModel;

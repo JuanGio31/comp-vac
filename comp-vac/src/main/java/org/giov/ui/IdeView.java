@@ -3,25 +3,16 @@ package org.giov.ui;
 import com.formdev.flatlaf.extras.FlatSVGIcon;
 import org.giov.api.EditorComponent;
 import org.giov.api.IdeContext;
+import org.giov.app.Controlador;
+import org.giov.app.ResultadoAnalisis;
 import org.giov.components.BottomDockPanel;
 import org.giov.components.FileTreePanel;
 import org.giov.components.StatusBar;
-import org.giov.controller.Controlador;
-import org.giov.controller.ResultadoAnalisis;
 import org.giov.layout.IdeLayoutBuilder;
-import org.giov.ui.components.BotonesEstilo;
-import org.giov.ui.components.EditorTabbedPane;
-import org.giov.ui.components.MiniConsolaPanel;
-import org.giov.ui.components.PanelCode;
-import org.giov.ui.components.PanelNotificaciones;
-import org.giov.ui.components.ResaltadorSintaxis;
-import org.giov.ui.components.TablaCuadruplasPanel;
-import org.giov.ui.components.TablaErroresReport;
-import org.giov.ui.components.TablaSimbolosPanel;
-import org.giov.ui.components.TablaTiposPanel;
+import org.giov.ui.components.*;
 import org.giov.ui.views.PanelVistas;
 import org.giov.ui.views.VistaRiscV;
-import org.giov.utils.ArchivoC;
+import org.giov.util.ArchivoC;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -59,7 +50,7 @@ public class IdeView {
     private final VistaRiscV vistaRiscV;
     private final PanelNotificaciones notificaciones = new PanelNotificaciones();
     private Path raizProyecto = Path.of(".").toAbsolutePath();
-    private PanelCode c3d = new PanelCode();
+    private final PanelCode c3d = new PanelCode();
     private ResultadoAnalisis ultimoResultado;
 
     public IdeView(Controlador controlador) {
@@ -92,8 +83,8 @@ public class IdeView {
         panelInferior.addPanel("errores", "Reporte", iconoReporte, tablaErrores);
         panelInferior.addPanel("tipos", "Tabla de Tipos", iconoTipos, panelTipos);
         panelInferior.addPanel("símbolos", "Tabla de Símbolos", iconoSimbolos, panelSimbolos);
-        panelInferior.addPanel("cuadruplas", "Cuadruplas", iconoCuadruplas, panelCuadruplas);
-        panelInferior.addPanel("IR", "IR", iconoCode, c3d);
+        panelInferior.addPanel("cuádruplas", "Cuádruplas", iconoCuadruplas, panelCuadruplas);
+        panelInferior.addPanel("código intermedio", "Código Intermedio", iconoCode, c3d);
         frame = new IdeLayoutBuilder("Code IDE")
                 .toolBar(crearToolBar())
                 .explorer(explorador)
@@ -257,7 +248,6 @@ public class IdeView {
 
     private void configurarBotonToolbar(JButton boton, String rutaIcono, int ancho) {
         Color colorIcono = switch (rutaIcono) {
-            case "icons/open.svg" -> BotonesEstilo.TEXTO_NEUTRO;
             case "icons/play.svg" -> BotonesEstilo.TEXTO_VERDE;
             case "icons/save.svg" -> BotonesEstilo.TEXTO_AMBAR;
             case "icons/clear.svg" -> BotonesEstilo.TEXTO_CORAL;
@@ -279,23 +269,49 @@ public class IdeView {
 
     private void guardar() {
         EditorComponent editor = editores.getActivateEditor();
-        String ruta = editor != null ? editor.getFilePath() : null;
-        if (ruta == null) {
-            context.statusChanged("El archivo activo no tiene ruta asignada");
-            notificaciones.notificar(PanelNotificaciones.Tipo.ADVERTENCIA,
-                    "Guardar", "El archivo activo no tiene ruta asignada.");
+
+        if (editor == null || editor.getFilePath() == null) {
+            notificarAdvertencia("El archivo activo no tiene ruta asignada");
             return;
         }
+
+        Path ruta = Path.of(editor.getFilePath());
+
         try {
-            Files.writeString(Path.of(ruta), editor.getText(), StandardCharsets.UTF_8);
-            context.statusChanged("Guardado: " + ruta);
-            notificaciones.notificar(PanelNotificaciones.Tipo.EXITO,
-                    "Archivo guardado", Path.of(ruta).getFileName().toString());
+            Files.writeString(ruta, editor.getText(), StandardCharsets.UTF_8);
+            notificarExito(ruta);
         } catch (IOException e) {
-            context.statusChanged("No se pudo guardar: " + e.getMessage());
-            notificaciones.notificar(PanelNotificaciones.Tipo.ERROR,
-                    "Error al guardar", e.getMessage());
+            notificarError(e);
         }
+    }
+
+    private void notificarAdvertencia(String mensaje) {
+        context.statusChanged(mensaje);
+        notificaciones.notificar(
+                PanelNotificaciones.Tipo.ADVERTENCIA,
+                "Guardar",
+                mensaje
+        );
+    }
+
+    private void notificarExito(Path ruta) {
+        context.statusChanged("Guardado: " + ruta);
+        notificaciones.notificar(
+                PanelNotificaciones.Tipo.EXITO,
+                "Archivo guardado",
+                ruta.getFileName().toString()
+        );
+    }
+
+    private void notificarError(IOException e) {
+        String mensaje = e.getMessage();
+
+        context.statusChanged("No se pudo guardar: " + mensaje);
+        notificaciones.notificar(
+                PanelNotificaciones.Tipo.ERROR,
+                "Error al guardar",
+                mensaje
+        );
     }
 
     private void ejecutarC(JButton boton) {

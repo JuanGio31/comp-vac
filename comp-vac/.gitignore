@@ -1,5 +1,8 @@
 target/
 docs/
+!docs/
+docs/*
+!docs/diagrama-paquetes.md
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/

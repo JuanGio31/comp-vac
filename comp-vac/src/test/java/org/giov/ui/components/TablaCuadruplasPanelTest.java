@@ -1,7 +1,7 @@
 package org.giov.ui.components;
 
 import com.formdev.flatlaf.extras.FlatSVGIcon;
-import org.giov.ri.cuadrupla.Cuadrupla;
+import org.giov.intermediatecode.tac.Cuadrupla;
 import org.junit.Test;
 
 import javax.swing.*;

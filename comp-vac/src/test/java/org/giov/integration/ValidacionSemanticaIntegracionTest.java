@@ -1,8 +1,8 @@
 package org.giov.integration;
 
-import org.giov.controller.Controlador;
-import org.giov.controller.ResultadoAnalisis;
-import org.giov.core.CargadorProyectoAST;
+import org.giov.app.Controlador;
+import org.giov.app.ResultadoAnalisis;
+import org.giov.project.CargadorProyectoAST;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -44,6 +44,53 @@ public class ValidacionSemanticaIntegracionTest {
                 """);
 
         assertError(resultado, "Tipo incompatible");
+    }
+
+    @Test
+    public void permiteModuloEnteroYDivisionDecimal() throws Exception {
+        ResultadoAnalisis resultado = analizar("""
+                VARIABILES>
+                    esto entero: numerus;
+                    esto decimal: decimalis;
+                MAIOR>
+                    entero = 9 % 2;
+                    decimal = 9.0 / 2.0;
+                FINIS;
+                """);
+
+        assertTrue(resultado.errores().toString(), resultado.errores().isEmpty());
+    }
+
+    @Test
+    public void rechazaModuloConOperandosDecimales() throws Exception {
+        ResultadoAnalisis resultado = analizar("""
+                VARIABILES> esto decimal: decimalis;
+                MAIOR> decimal = 5.5 % 2.0; FINIS;
+                """);
+
+        assertError(resultado, "requiere operandos de tipo int");
+    }
+
+    @Test
+    public void rechazaModuloConOperandosDeTiposDiferentes() throws Exception {
+        ResultadoAnalisis resultado = analizar("""
+                VARIABILES>
+                    esto entero: numerus;
+                    esto decimal: decimalis;
+                MAIOR> decimal = entero % decimal; FINIS;
+                """);
+
+        assertError(resultado, "requiere operandos de tipo int");
+    }
+
+    @Test
+    public void rechazaModuloConCaracter() throws Exception {
+        ResultadoAnalisis resultado = analizar("""
+                VARIABILES> esto entero: numerus; esto letra: littera;
+                MAIOR> entero = letra % 2; FINIS;
+                """);
+
+        assertError(resultado, "requiere operandos de tipo int");
     }
 
     @Test

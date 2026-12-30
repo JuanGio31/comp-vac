@@ -1,6 +1,6 @@
 package org.giov.ui.components;
 
-import org.giov.ri.cuadrupla.Cuadrupla;
+import org.giov.intermediatecode.tac.Cuadrupla;
 
 import javax.swing.*;
 import javax.swing.table.AbstractTableModel;

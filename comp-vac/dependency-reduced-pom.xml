@@ -47,7 +47,7 @@
               <transformers>
                 <transformer />
                 <transformer>
-                  <mainClass>org.giov.Main</mainClass>
+                  <mainClass>org.giov.app.Main</mainClass>
                 </transformer>
               </transformers>
             </configuration>
