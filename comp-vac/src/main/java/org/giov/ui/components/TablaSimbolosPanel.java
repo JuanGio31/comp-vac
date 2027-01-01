@@ -16,6 +16,10 @@ public class TablaSimbolosPanel extends JPanel {
         super(new BorderLayout());
         JTable tabla = new JTable(model);
         tabla.setFillsViewportHeight(true);
+        var columnaNumero = tabla.getColumnModel().getColumn(0);
+        columnaNumero.setPreferredWidth(44);
+        columnaNumero.setMinWidth(36);
+        columnaNumero.setMaxWidth(56);
         add(new JScrollPane(tabla), BorderLayout.CENTER);
     }
 
@@ -24,7 +28,7 @@ public class TablaSimbolosPanel extends JPanel {
     }
 
     private static class Modelo extends AbstractTableModel {
-        private final String[] columnas = {"Ámbito", "Nombre", "Categoría", "Tipo", "Parámetros"};
+        private final String[] columnas = {"N.º", "Ámbito", "Nombre", "Categoría", "Tipo", "Parámetros"};
         private final List<FilaSimbolo> filas = new ArrayList<>();
 
         void setFilas(List<FilaSimbolo> nuevas) {
@@ -52,10 +56,11 @@ public class TablaSimbolosPanel extends JPanel {
         public Object getValueAt(int rowIndex, int columnIndex) {
             FilaSimbolo fila = filas.get(rowIndex);
             return switch (columnIndex) {
-                case 0 -> fila.ambito();
-                case 1 -> fila.nombre();
-                case 2 -> fila.categoria();
-                case 3 -> fila.tipo();
+                case 0 -> rowIndex + 1;
+                case 1 -> fila.ambito();
+                case 2 -> fila.nombre();
+                case 3 -> fila.categoria();
+                case 4 -> fila.tipo();
                 default -> fila.parametros();
             };
         }

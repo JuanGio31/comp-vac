@@ -22,15 +22,23 @@ public class TablaCuadruplasPanelTest {
             panel.setCuadruplas(List.of(new Cuadrupla("+", "a", "b", "t1")));
 
             JTable tabla = (JTable) ((JScrollPane) panel.getComponent(0)).getViewport().getView();
-            assertEquals(4, tabla.getColumnCount());
-            assertEquals("Operación", tabla.getColumnName(0));
-            assertEquals("Argumento 1", tabla.getColumnName(1));
-            assertEquals("Argumento 2", tabla.getColumnName(2));
-            assertEquals("Resultado", tabla.getColumnName(3));
-            assertEquals("+", tabla.getValueAt(0, 0));
-            assertEquals("a", tabla.getValueAt(0, 1));
-            assertEquals("b", tabla.getValueAt(0, 2));
-            assertEquals("t1", tabla.getValueAt(0, 3));
+            assertEquals(5, tabla.getColumnCount());
+            assertEquals("N.º", tabla.getColumnName(0));
+            assertEquals("Operación", tabla.getColumnName(1));
+            assertEquals("Argumento 1", tabla.getColumnName(2));
+            assertEquals("Argumento 2", tabla.getColumnName(3));
+            assertEquals("Resultado", tabla.getColumnName(4));
+            assertEquals(1, tabla.getValueAt(0, 0));
+            assertEquals("+", tabla.getValueAt(0, 1));
+            assertEquals("a", tabla.getValueAt(0, 2));
+            assertEquals("b", tabla.getValueAt(0, 3));
+            assertEquals("t1", tabla.getValueAt(0, 4));
+            assertTrue("La columna de numeración debe ser estrecha",
+                    tabla.getColumnModel().getColumn(0).getMaxWidth() <= 60);
+
+            panel.setCuadruplas(List.of(new Cuadrupla("-", "x", "y", "t2"), new Cuadrupla("*", "x", "y", "t3")));
+            assertEquals(1, tabla.getValueAt(0, 0));
+            assertEquals(2, tabla.getValueAt(1, 0));
 
             panel.setCuadruplas(List.of());
             assertEquals(0, tabla.getRowCount());

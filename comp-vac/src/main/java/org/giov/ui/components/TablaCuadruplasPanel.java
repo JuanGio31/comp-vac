@@ -16,6 +16,10 @@ public class TablaCuadruplasPanel extends JPanel {
         super(new BorderLayout());
         JTable tabla = new JTable(model);
         tabla.setFillsViewportHeight(true);
+        var columnaNumero = tabla.getColumnModel().getColumn(0);
+        columnaNumero.setPreferredWidth(44);
+        columnaNumero.setMinWidth(36);
+        columnaNumero.setMaxWidth(56);
         add(new JScrollPane(tabla), BorderLayout.CENTER);
     }
 
@@ -24,7 +28,7 @@ public class TablaCuadruplasPanel extends JPanel {
     }
 
     private static class Modelo extends AbstractTableModel {
-        private final String[] columnas = {"Operación", "Argumento 1", "Argumento 2", "Resultado"};
+        private final String[] columnas = {"N.º", "Operación", "Argumento 1", "Argumento 2", "Resultado"};
         private final List<Cuadrupla> cuadruplas = new ArrayList<>();
 
         void setCuadruplas(List<Cuadrupla> nuevas) {
@@ -52,9 +56,10 @@ public class TablaCuadruplasPanel extends JPanel {
         public Object getValueAt(int rowIndex, int columnIndex) {
             Cuadrupla cuadrupla = cuadruplas.get(rowIndex);
             return switch (columnIndex) {
-                case 0 -> cuadrupla.op();
-                case 1 -> cuadrupla.arg1();
-                case 2 -> cuadrupla.arg2();
+                case 0 -> rowIndex + 1;
+                case 1 -> cuadrupla.op();
+                case 2 -> cuadrupla.arg1();
+                case 3 -> cuadrupla.arg2();
                 default -> cuadrupla.resultado();
             };
         }

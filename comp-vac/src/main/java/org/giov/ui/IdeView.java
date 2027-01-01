@@ -45,7 +45,7 @@ public class IdeView {
     private final TablaTiposPanel panelTipos = new TablaTiposPanel();
     private final TablaSimbolosPanel panelSimbolos = new TablaSimbolosPanel();
     private final TablaCuadruplasPanel panelCuadruplas = new TablaCuadruplasPanel();
-    private final TablaErroresReport tablaErrores = new TablaErroresReport();
+    private final TablaErroresReport tablaErrores = new TablaErroresReport(context);
     private final JFrame frame;
     private final BottomDockPanel panelInferior = new BottomDockPanel();
     private final MiniConsolaPanel terminal = new MiniConsolaPanel();
@@ -55,6 +55,14 @@ public class IdeView {
     private final PanelCode c3d = new PanelCode();
     private final PanelCodigoRiscV codigoRiscV = new PanelCodigoRiscV();
     private ResultadoAnalisis ultimoResultado;
+    private JSplitPane splitExplorador;
+    private JSplitPane splitInferior;
+    private JButton botonExplorador;
+    private JButton botonPanelInferior;
+    private boolean exploradorVisible = true;
+    private boolean panelInferiorExpandido = false;
+    private int divisorExplorador = -1;
+    private int alturaInferiorAntesDeExpandir = -1;
 
     public IdeView(Controlador controlador) {
         this.controlador = controlador;
@@ -97,6 +105,8 @@ public class IdeView {
                 .bottom(panelInferior)
                 .statusBar(barraEstado)
                 .build();
+        splitExplorador = buscarSplitConComponente(frame.getContentPane(), explorador);
+        splitInferior = buscarSplitConComponente(frame.getContentPane(), panelInferior);
         frame.getContentPane().add(notificaciones, BorderLayout.EAST);
         frame.setContentPane(new PanelVistas(frame.getContentPane(), vistaRiscV));
         instalarAtajosDeTeclado();
@@ -242,6 +252,16 @@ public class IdeView {
         limpiar.setToolTipText("Limpia la salida de la terminal");
         limpiar.addActionListener(e -> terminal.limpiar());
 
+        botonExplorador = BotonesEstilo.crear("Ocultar árbol", BotonesEstilo.PASTEL_NEUTRO, BotonesEstilo.TEXTO_NEUTRO);
+        configurarBotonToolbar(botonExplorador, "icons/sidebar.svg", 120);
+        botonExplorador.setToolTipText("Ocultar el árbol de directorios");
+        botonExplorador.addActionListener(e -> alternarExplorador());
+
+        botonPanelInferior = BotonesEstilo.crear("Expandir panel", BotonesEstilo.PASTEL_NEUTRO, BotonesEstilo.TEXTO_NEUTRO);
+        configurarBotonToolbar(botonPanelInferior, "icons/panel-bottom.svg", 126);
+        botonPanelInferior.setToolTipText("Expandir el panel inferior");
+        botonPanelInferior.addActionListener(e -> alternarPanelInferior());
+
         barra.add(abrir);
         barra.add(guardar);
         barra.addSeparator();
@@ -249,7 +269,82 @@ public class IdeView {
         barra.add(runC);
         barra.addSeparator();
         barra.add(limpiar);
+        barra.add(Box.createHorizontalGlue());
+        barra.addSeparator();
+        barra.add(botonExplorador);
+        barra.add(botonPanelInferior);
         return barra;
+    }
+
+    private static JSplitPane buscarSplitConComponente(Container raiz, Component componente) {
+        for (Component hijo : raiz.getComponents()) {
+            if (hijo instanceof JSplitPane split
+                    && (split.getLeftComponent() == componente || split.getRightComponent() == componente)) {
+                return split;
+            }
+            if (hijo instanceof Container contenedor) {
+                JSplitPane encontrado = buscarSplitConComponente(contenedor, componente);
+                if (encontrado != null) return encontrado;
+            }
+        }
+        return null;
+    }
+
+    private void alternarExplorador() {
+        if (splitExplorador == null) return;
+        if (exploradorVisible) {
+            int ubicacion = splitExplorador.getDividerLocation();
+            if (ubicacion > 0) divisorExplorador = ubicacion;
+            splitExplorador.setDividerLocation(0);
+            explorador.setVisible(false);
+            exploradorVisible = false;
+            botonExplorador.setText("Mostrar árbol");
+            botonExplorador.setToolTipText("Mostrar el árbol de directorios");
+        } else {
+            explorador.setVisible(true);
+            int destino = divisorExplorador;
+            if (destino <= 0) {
+                destino = (int) Math.round(splitExplorador.getWidth() * 0.22);
+            }
+            splitExplorador.setDividerLocation(destino);
+            exploradorVisible = true;
+            botonExplorador.setText("Ocultar árbol");
+            botonExplorador.setToolTipText("Ocultar el árbol de directorios");
+        }
+        splitExplorador.revalidate();
+        splitExplorador.repaint();
+    }
+
+    private void alternarPanelInferior() {
+        if (splitInferior == null) return;
+        int total = splitInferior.getHeight();
+        if (!panelInferiorExpandido) {
+            int altura = panelInferior.getHeight();
+            if (altura <= 0 && total > 0) {
+                int ubicacion = splitInferior.getDividerLocation();
+                if (ubicacion >= 0) {
+                    altura = Math.max(1, total - splitInferior.getDividerSize() - ubicacion);
+                }
+            }
+            if (altura > 0) alturaInferiorAntesDeExpandir = altura;
+            splitInferior.setDividerLocation(0);
+            panelInferiorExpandido = true;
+            botonPanelInferior.setText("Restaurar panel");
+            botonPanelInferior.setToolTipText("Restaurar la altura anterior del panel inferior");
+        } else {
+            int destino;
+            if (alturaInferiorAntesDeExpandir > 0 && total > 0) {
+                destino = Math.max(0, total - splitInferior.getDividerSize() - alturaInferiorAntesDeExpandir);
+            } else {
+                destino = (int) Math.round(total * 0.72);
+            }
+            splitInferior.setDividerLocation(destino);
+            panelInferiorExpandido = false;
+            botonPanelInferior.setText("Expandir panel");
+            botonPanelInferior.setToolTipText("Expandir el panel inferior");
+        }
+        splitInferior.revalidate();
+        splitInferior.repaint();
     }
 
     private void configurarBotonToolbar(JButton boton, String rutaIcono, int ancho) {
@@ -462,25 +557,38 @@ public class IdeView {
     }
 
     private void recolectar(JButton boton) {
-        ultimoResultado = null;
-        tablaErrores.setErrores(List.of());
-        panelTipos.setFilas(List.of());
-        panelSimbolos.setFilas(List.of());
-        panelCuadruplas.setCuadruplas(List.of());
-        context.statusChanged("Analizando....");
         Path ruta = rutaParaAnalizar();
         if (ruta == null) {
+            limpiarResultadosAnalisis();
             actualizarReporte(List.of("No hay una ruta de proyecto para analizar."));
             context.statusChanged("Análisis cancelado");
             notificaciones.notificar(PanelNotificaciones.Tipo.ADVERTENCIA,
                     "Análisis", "No hay una ruta de proyecto para analizar.");
             return;
         }
+        Path archivoPig;
+        try {
+            archivoPig = elegirArchivoPig(ruta);
+        } catch (IOException e) {
+            limpiarResultadosAnalisis();
+            String mensaje = "Error al cargar el proyecto: " + e.getMessage();
+            actualizarReporte(List.of("[ERROR] " + mensaje));
+            context.statusChanged("Error al analizar");
+            notificaciones.notificar(PanelNotificaciones.Tipo.ERROR, "Error al analizar", mensaje);
+            return;
+        }
+        if (archivoPig == null) {
+            context.statusChanged("Análisis cancelado");
+            return;
+        }
+        limpiarResultadosAnalisis();
+        context.statusChanged("Analizando....");
+        final Path archivoSeleccionado = archivoPig;
         boton.setEnabled(false);
         new SwingWorker<ResultadoAnalisis, Void>() {
             @Override
             protected ResultadoAnalisis doInBackground() throws Exception {
-                return controlador.analizar(ruta.toAbsolutePath());
+                return controlador.analizar(ruta.toAbsolutePath(), archivoSeleccionado);
             }
 
             @Override
@@ -508,6 +616,65 @@ public class IdeView {
                 }
             }
         }.execute();
+    }
+
+    private void limpiarResultadosAnalisis() {
+        ultimoResultado = null;
+        tablaErrores.setErrores(List.of());
+        panelTipos.setFilas(List.of());
+        panelSimbolos.setFilas(List.of());
+        panelCuadruplas.setCuadruplas(List.of());
+    }
+
+    private Path elegirArchivoPig(Path ruta) throws IOException {
+        Path raiz = ruta.toAbsolutePath().normalize();
+        List<Path> archivosPig = controlador.listarArchivosPig(raiz);
+        if (archivosPig.isEmpty()) {
+            throw new IOException("No se encontró ningún archivo .pig en: " + raiz);
+        }
+        if (archivosPig.size() == 1) {
+            return archivosPig.getFirst();
+        }
+
+        String[] opciones = archivosPig.stream()
+                .map(archivo -> raiz.relativize(archivo).toString().replace('\\', '/'))
+                .toArray(String[]::new);
+        String seleccionado = (String) JOptionPane.showInputDialog(
+                frame,
+                "Se encontraron varios archivos .pig. Selecciona cuál deseas analizar:",
+                "Seleccionar archivo Pig",
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                opciones,
+                opcionArchivoPigPreferido(raiz, archivosPig));
+        if (seleccionado == null) return null;
+        for (int i = 0; i < opciones.length; i++) {
+            if (opciones[i].equals(seleccionado)) return archivosPig.get(i);
+        }
+        return null;
+    }
+
+    private String opcionArchivoPigPreferido(Path raiz, List<Path> archivosPig) {
+        Path candidato = null;
+        Path seleccionado = explorador.getSelectedPath();
+        if (seleccionado != null && !Files.isDirectory(seleccionado)) {
+            candidato = seleccionado.toAbsolutePath().normalize();
+        }
+        if (candidato == null) {
+            EditorComponent editor = editores.getActivateEditor();
+            String rutaEditor = editor != null ? editor.getFilePath() : null;
+            if (rutaEditor != null) {
+                candidato = Path.of(rutaEditor).toAbsolutePath().normalize();
+            }
+        }
+        if (candidato != null) {
+            for (Path archivo : archivosPig) {
+                if (archivo.equals(candidato)) {
+                    return raiz.relativize(archivo).toString().replace('\\', '/');
+                }
+            }
+        }
+        return raiz.relativize(archivosPig.getFirst()).toString().replace('\\', '/');
     }
 
     private void actualizarResultadoAnalisis(ResultadoAnalisis resultado) {

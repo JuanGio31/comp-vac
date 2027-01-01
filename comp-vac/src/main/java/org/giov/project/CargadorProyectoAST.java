@@ -24,32 +24,51 @@ import java.util.List;
 import java.util.Set;
 
 public final class CargadorProyectoAST {
-    public Path encontrarArchivoPig(Path directorioRaiz) throws IOException {
-        Path raiz = directorioRaiz.toAbsolutePath().normalize();
-        if (!Files.isDirectory(raiz)) {
-            throw new IOException("La ruta no es un directorio: " + raiz);
-        }
-
-        List<Path> archivosPig;
+    public List<Path> listarArchivosPig(Path directorioRaiz) throws IOException {
+        Path raiz = normalizarDirectorio(directorioRaiz);
         try (var archivos = Files.walk(raiz)) {
-            archivosPig = archivos.filter(Files::isRegularFile)
+            return archivos.filter(Files::isRegularFile)
                     .filter(path -> path.getFileName().toString().endsWith(".pig"))
-                    .limit(2)
+                    .map(path -> path.toAbsolutePath().normalize())
+                    .sorted()
                     .toList();
         }
+    }
 
+    public Path encontrarArchivoPig(Path directorioRaiz) throws IOException {
+        Path raiz = normalizarDirectorio(directorioRaiz);
+        List<Path> archivosPig = listarArchivosPig(raiz);
         if (archivosPig.isEmpty()) {
             throw new IOException("No se encontró ningún archivo .pig en: " + raiz);
         }
         if (archivosPig.size() > 1) {
             throw new IOException("Se encontraron varios archivos .pig en: " + raiz);
         }
-        return archivosPig.getFirst().toAbsolutePath().normalize();
+        return archivosPig.getFirst();
+    }
+
+    private Path normalizarDirectorio(Path directorioRaiz) throws IOException {
+        Path raiz = directorioRaiz.toAbsolutePath().normalize();
+        if (!Files.isDirectory(raiz)) {
+            throw new IOException("La ruta no es un directorio: " + raiz);
+        }
+        return raiz;
     }
 
     public NodoProyecto cargar(Path directorioRaiz, ErrorReporter errores) throws IOException {
-        Path raiz = directorioRaiz.toAbsolutePath().normalize();
-        Path archivo = encontrarArchivoPig(raiz);
+        Path raiz = normalizarDirectorio(directorioRaiz);
+        return cargar(raiz, encontrarArchivoPig(raiz), errores);
+    }
+
+    public NodoProyecto cargar(Path directorioRaiz, Path archivoPig, ErrorReporter errores) throws IOException {
+        Path raiz = normalizarDirectorio(directorioRaiz);
+        Path archivo = archivoPig.toAbsolutePath().normalize();
+        if (!Files.isRegularFile(archivo)) {
+            throw new IOException("No se encontró el archivo .pig: " + archivo);
+        }
+        if (!archivo.getFileName().toString().endsWith(".pig")) {
+            throw new IOException("El archivo no tiene extensión .pig: " + archivo);
+        }
         NodoProyecto raizUnica = new NodoProyecto();
         Set<Path> archivosVisitados = new HashSet<>();
         archivosVisitados.add(archivo);

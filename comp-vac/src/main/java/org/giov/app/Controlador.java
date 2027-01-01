@@ -28,13 +28,25 @@ public final class Controlador {
         return cargador.encontrarArchivoPig(directorio);
     }
 
+    public List<Path> listarArchivosPig(Path directorio) throws IOException {
+        return cargador.listarArchivosPig(directorio);
+    }
+
     public NodoProyecto cargar(Path dirRaiz, ErrorReporter errores) throws IOException {
         return cargador.cargar(dirRaiz, errores);
     }
 
+    public NodoProyecto cargar(Path dirRaiz, Path archivoPig, ErrorReporter errores) throws IOException {
+        return cargador.cargar(dirRaiz, archivoPig, errores);
+    }
+
     public ResultadoAnalisis analizar(Path directorioRaiz) throws IOException {
+        return analizar(directorioRaiz, cargador.encontrarArchivoPig(directorioRaiz));
+    }
+
+    public ResultadoAnalisis analizar(Path directorioRaiz, Path archivoPig) throws IOException {
         ErrorReporter errores = new ErrorReporter();
-        NodoProyecto proyecto = cargar(directorioRaiz, errores);
+        NodoProyecto proyecto = cargar(directorioRaiz, archivoPig, errores);
         ColeccionContext contexto = new ColeccionContext(
                 new TablaTipos(), new TablaSimbolos(), errores);
         proyecto.recolectar(contexto);

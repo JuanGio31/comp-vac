@@ -1,5 +1,7 @@
 package org.giov.ui.components;
 
+import org.giov.api.IdeContext;
+
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -9,6 +11,7 @@ import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
 import javax.swing.RowFilter;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableCellRenderer;
@@ -29,14 +32,23 @@ public class TablaErroresReport extends JPanel {
     private static final String TODOS_LOS_ARCHIVOS = "Todos los archivos";
     private static final String TODOS_LOS_TIPOS = "Todos los tipos";
     private static final String SIN_ARCHIVO = "(sin archivo)";
+    private final IdeContext context;
     private final Modelo modelo = new Modelo();
     private final JTable tabla = new JTable(modelo);
     private final JComboBox<String> filtroArchivo = new JComboBox<>();
     private final JComboBox<String> filtroTipo = new JComboBox<>();
     private final TableRowSorter<Modelo> ordenador = new TableRowSorter<>(modelo);
+    private final Timer temporizadorAjuste = new Timer(80, evento -> ajustarAlturaFilas());
+    private int ultimoAnchoAjustado = -1;
+    private boolean actualizandoOpcionesFiltro;
 
     public TablaErroresReport() {
+        this(null);
+    }
+
+    public TablaErroresReport(IdeContext context) {
         super(new BorderLayout());
+        this.context = context;
         tabla.setFillsViewportHeight(true);
         tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabla.setRowSorter(ordenador);
@@ -50,10 +62,16 @@ public class TablaErroresReport extends JPanel {
         configurarAnchoColumna(5, 65, 50);
         configurarAnchoColumna(6, 520, 280);
         tabla.getColumnModel().getColumn(6).setCellRenderer(new DescriptionRenderer());
+        temporizadorAjuste.setRepeats(false);
         tabla.addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {
-                SwingUtilities.invokeLater(TablaErroresReport.this::ajustarAlturaFilas);
+                // Cambiar solo la altura (p. ej. al mover el divisor vertical)
+                // no afecta el ajuste de líneas; y si el ancho cambia durante
+                // un arrastre continuo se recalcula una sola vez al pausar.
+                if (anchoDescripcion() != ultimoAnchoAjustado) {
+                    temporizadorAjuste.restart();
+                }
             }
         });
         add(crearFiltros(), BorderLayout.NORTH);
@@ -66,8 +84,12 @@ public class TablaErroresReport extends JPanel {
         filtroTipo.addItem(TODOS_LOS_TIPOS);
         filtroArchivo.setPreferredSize(new Dimension(260, 28));
         filtroTipo.setPreferredSize(new Dimension(200, 28));
-        filtroArchivo.addActionListener(e -> aplicarFiltros());
-        filtroTipo.addActionListener(e -> aplicarFiltros());
+        filtroArchivo.addActionListener(e -> {
+            if (!actualizandoOpcionesFiltro) aplicarFiltros(true);
+        });
+        filtroTipo.addActionListener(e -> {
+            if (!actualizandoOpcionesFiltro) aplicarFiltros(true);
+        });
         filtros.add(new JLabel("Archivo:"));
         filtros.add(filtroArchivo);
         filtros.add(new JLabel("Tipo:"));
@@ -81,15 +103,24 @@ public class TablaErroresReport extends JPanel {
         columna.setPreferredWidth(preferido);
     }
 
+    private int anchoDescripcion() {
+        return tabla.getColumnModel().getColumn(6).getWidth();
+    }
+
     private void ajustarAlturaFilas() {
+        temporizadorAjuste.stop();
         int columnaDescripcion = 6;
-        int ancho = tabla.getColumnModel().getColumn(columnaDescripcion).getWidth();
+        int ancho = anchoDescripcion();
         if (ancho <= 0) return;
+        ultimoAnchoAjustado = ancho;
         for (int fila = 0; fila < tabla.getRowCount(); fila++) {
             Component componente = tabla.prepareRenderer(
                     tabla.getCellRenderer(fila, columnaDescripcion), fila, columnaDescripcion);
             componente.setSize(new Dimension(ancho, Integer.MAX_VALUE));
-            tabla.setRowHeight(fila, Math.max(24, componente.getPreferredSize().height));
+            int altura = Math.max(24, componente.getPreferredSize().height);
+            if (tabla.getRowHeight(fila) != altura) {
+                tabla.setRowHeight(fila, altura);
+            }
         }
     }
 
@@ -97,7 +128,6 @@ public class TablaErroresReport extends JPanel {
         modelo.setErrores(errores);
         actualizarOpcionesFiltros();
         aplicarFiltros();
-        SwingUtilities.invokeLater(this::ajustarAlturaFilas);
     }
 
     JTable getTabla() {
@@ -113,22 +143,31 @@ public class TablaErroresReport extends JPanel {
     }
 
     private void actualizarOpcionesFiltros() {
-        filtroArchivo.removeAllItems();
-        filtroArchivo.addItem(TODOS_LOS_ARCHIVOS);
-        for (String archivo : modelo.archivos()) {
-            filtroArchivo.addItem(archivo);
-        }
-        filtroArchivo.setSelectedIndex(0);
+        actualizandoOpcionesFiltro = true;
+        try {
+            filtroArchivo.removeAllItems();
+            filtroArchivo.addItem(TODOS_LOS_ARCHIVOS);
+            for (String archivo : modelo.archivos()) {
+                filtroArchivo.addItem(archivo);
+            }
+            filtroArchivo.setSelectedIndex(0);
 
-        filtroTipo.removeAllItems();
-        filtroTipo.addItem(TODOS_LOS_TIPOS);
-        for (String tipo : modelo.tipos()) {
-            filtroTipo.addItem(tipo);
+            filtroTipo.removeAllItems();
+            filtroTipo.addItem(TODOS_LOS_TIPOS);
+            for (String tipo : modelo.tipos()) {
+                filtroTipo.addItem(tipo);
+            }
+            filtroTipo.setSelectedIndex(0);
+        } finally {
+            actualizandoOpcionesFiltro = false;
         }
-        filtroTipo.setSelectedIndex(0);
     }
 
     private void aplicarFiltros() {
+        aplicarFiltros(false);
+    }
+
+    private void aplicarFiltros(boolean notificarEstado) {
         String archivoSeleccionado = (String) filtroArchivo.getSelectedItem();
         String tipoSeleccionado = (String) filtroTipo.getSelectedItem();
         ordenador.setRowFilter(new RowFilter<>() {
@@ -145,6 +184,22 @@ public class TablaErroresReport extends JPanel {
             }
         });
         SwingUtilities.invokeLater(this::ajustarAlturaFilas);
+        if (notificarEstado) notificarEstadoFiltro();
+    }
+
+    private void notificarEstadoFiltro() {
+        if (context == null) return;
+        int mostrados = tabla.getRowCount();
+        int total = modelo.getRowCount();
+        String mensaje;
+        if (total == 0) {
+            mensaje = "No hay errores para mostrar";
+        } else if (total == 1) {
+            mensaje = mostrados == 1 ? "Mostrando 1 error" : "Mostrando 0 de 1 error";
+        } else {
+            mensaje = "Mostrando " + mostrados + " de " + total + " errores";
+        }
+        context.statusChanged(mensaje);
     }
 
     private static class DescriptionRenderer extends JTextArea implements TableCellRenderer {

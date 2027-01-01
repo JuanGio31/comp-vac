@@ -188,13 +188,6 @@ public class EditorTabbedPane extends JTabbedPane {
                     updatePosition(e.getDot());
                 }
             });
-            textPane.addComponentListener(new java.awt.event.ComponentAdapter() {
-                @Override
-                public void componentResized(java.awt.event.ComponentEvent e) {
-                    gutter.revalidate();
-                    gutter.repaint();
-                }
-            });
             actualizarContadorLineas();
         }
 
@@ -327,10 +320,26 @@ public class EditorTabbedPane extends JTabbedPane {
 
                     Element root = textPane.getDocument().getDefaultRootElement();
                     int total = root.getElementCount();
-                    for (int i = 0; i < total; i++) {
+                    if (total <= 0) return;
+
+                    // Solo se pintan las líneas visibles. Sin este recorte, cada
+                    // repintado (por ejemplo al arrastrar un divisor) recorría
+                    // todo el documento llamando a modelToView2D por cada línea.
+                    Rectangle clip = g.getClipBounds();
+                    if (clip == null) {
+                        Rectangle visible = textPane.getVisibleRect();
+                        clip = visible.isEmpty() ? new Rectangle(0, 0, getWidth(), getHeight()) : visible;
+                    }
+                    int yInicio = clip.y;
+                    int yFin = clip.y + clip.height;
+                    int offsetInicio = textPane.viewToModel2D(new Point(0, Math.max(0, yInicio)));
+                    int primeraLinea = Math.max(0, root.getElementIndex(Math.max(0, offsetInicio)));
+                    for (int i = primeraLinea; i < total; i++) {
                         int offset = root.getElement(i).getStartOffset();
                         Rectangle2D r = textPane.modelToView2D(offset);
                         if (r == null) continue;
+                        if (r.getY() > yFin) break;
+                        if (r.getY() + r.getHeight() < yInicio) continue;
                         String numero = String.valueOf(i + 1);
                         int x = getWidth() - 8 - fm.stringWidth(numero);
                         int y = (int) r.getY() + fm.getAscent();

@@ -7,7 +7,9 @@ import org.junit.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -88,6 +90,36 @@ public class ControladorTest {
             assertTrue(resultadoConErrores.cuadruplas().isEmpty());
         } finally {
             Files.deleteIfExists(archivo);
+            Files.deleteIfExists(directorio);
+        }
+    }
+
+    @Test
+    public void listaYAnalizaElArchivoPigSeleccionadoCuandoHayVarios() throws Exception {
+        Path directorio = Files.createTempDirectory("controlador-varios-pig-");
+        Path archivoA = directorio.resolve("a.pig");
+        Path archivoB = directorio.resolve("b.pig");
+        Controlador controlador = new Controlador(new CargadorProyectoAST());
+
+        try {
+            Files.writeString(archivoA, "VARIABILES> esto primero: numerus; MAIOR> FINIS;");
+            Files.writeString(archivoB, "VARIABILES> esto segundo: numerus; MAIOR> FINIS;");
+
+            List<Path> archivosPig = controlador.listarArchivosPig(directorio);
+            assertEquals(List.of(archivoA.toAbsolutePath().normalize(),
+                    archivoB.toAbsolutePath().normalize()), archivosPig);
+            assertThrows(IOException.class, () -> controlador.analizar(directorio));
+
+            ResultadoAnalisis resultado = controlador.analizar(directorio, archivoB);
+
+            assertTrue(resultado.errores().toString(), resultado.errores().isEmpty());
+            assertTrue(resultado.filasSimbolos().stream()
+                    .anyMatch(fila -> fila.nombre().equals("segundo")));
+            assertFalse(resultado.filasSimbolos().stream()
+                    .anyMatch(fila -> fila.nombre().equals("primero")));
+        } finally {
+            Files.deleteIfExists(archivoA);
+            Files.deleteIfExists(archivoB);
             Files.deleteIfExists(directorio);
         }
     }

@@ -40,6 +40,7 @@ public final class VistaRiscV extends JPanel {
     private SwingWorker<Void, SimuladorRiscV.Estado> ejecucion;
     private Timer temporizadorSalida;
     private String ultimaSalidaPrograma = "";
+    private List<SimuladorRiscV.Instruccion> instruccionesMostradas = List.of();
 
     public VistaRiscV() {
         super(new BorderLayout(8, 8));
@@ -49,11 +50,11 @@ public final class VistaRiscV extends JPanel {
 
         JSplitPane editorEjecucion = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
                 crearEditor(), crearPanelEjecucion());
-        editorEjecucion.setResizeWeight(0.32);
+        configurarDivision(editorEjecucion, 0.32);
 
         JSplitPane areaCompleta = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
                 editorEjecucion, crearPanelInferior());
-        areaCompleta.setResizeWeight(0.68);
+        configurarDivision(areaCompleta, 0.68);
         add(areaCompleta, BorderLayout.CENTER);
         add(estado, BorderLayout.SOUTH);
         configurarCambiosDeDocumento(editor, this::invalidarEnsamblado);
@@ -121,8 +122,30 @@ public final class VistaRiscV extends JPanel {
         JSplitPane instruccionesRegistros = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
                 panelConTitulo("Instrucciones", new JScrollPane(tablaInstrucciones)),
                 panelConTitulo("Registros", new JScrollPane(tablaRegistros)));
-        instruccionesRegistros.setResizeWeight(0.68);
+        configurarDivision(instruccionesRegistros, 0.68);
         return instruccionesRegistros;
+    }
+
+    /**
+     * Configura un divisor que conserva su proporción al redimensionar y fija
+     * la posición inicial cuando el panel ya tiene un tamaño real. Sin esto,
+     * los JSplitPane ocultos en la tarjeta RISC-V arrancaban con un divisor
+     * calculado por tamaños preferidos (a veces en -1 o fuera de proporción).
+     */
+    private static void configurarDivision(JSplitPane split, double proporcion) {
+        split.setResizeWeight(proporcion);
+        split.setContinuousLayout(true);
+        split.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent evento) {
+                if (Boolean.TRUE.equals(split.getClientProperty("divisionInicialAplicada"))) return;
+                int tamano = split.getOrientation() == JSplitPane.HORIZONTAL_SPLIT
+                        ? split.getWidth() : split.getHeight();
+                if (tamano <= split.getDividerSize()) return;
+                split.putClientProperty("divisionInicialAplicada", Boolean.TRUE);
+                split.setDividerLocation(proporcion);
+            }
+        });
     }
 
     private void cargarRegistrosIniciales() {
@@ -152,7 +175,7 @@ public final class VistaRiscV extends JPanel {
         JSplitPane consola = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
                 panelConTitulo("Entrada inicial (stdin)", new JScrollPane(entrada)),
                 panelConTitulo("Salida", new JScrollPane(salida)));
-        consola.setResizeWeight(0.4);
+        configurarDivision(consola, 0.4);
         JPanel controlesEntrada = new JPanel(new BorderLayout(4, 0));
         controlesEntrada.add(new JLabel("Entrada interactiva:"), BorderLayout.WEST);
         controlesEntrada.add(entradaInteractiva, BorderLayout.CENTER);
@@ -217,9 +240,15 @@ public final class VistaRiscV extends JPanel {
 
             @Override
             protected Void doInBackground() throws Exception {
+                long ultimoEnvio = 0L;
                 do {
                     ultimo = simulador.avanzar(continua ? 128 : 1);
-                    publish(ultimo);
+                    long ahora = System.nanoTime();
+                    if (!continua || ultimo.finalizado() || ultimo.breakpoint()
+                            || ahora - ultimoEnvio >= 50_000_000L) {
+                        publish(ultimo);
+                        ultimoEnvio = ahora;
+                    }
                 } while (continua && !pausaSolicitada && !ultimo.finalizado() && !ultimo.breakpoint());
                 return null;
             }
@@ -279,14 +308,21 @@ public final class VistaRiscV extends JPanel {
 
     private void actualizarEstado(SimuladorRiscV.Estado nuevoEstado) {
         ultimoEstado = nuevoEstado;
-        modeloInstrucciones.setRowCount(0);
-        int filaActual = -1;
         List<SimuladorRiscV.Instruccion> instrucciones = nuevoEstado.instrucciones();
+        if (instrucciones != instruccionesMostradas) {
+            instruccionesMostradas = instrucciones;
+            modeloInstrucciones.setRowCount(0);
+            for (SimuladorRiscV.Instruccion instruccion : instrucciones) {
+                modeloInstrucciones.addRow(new Object[]{formatoHex(instruccion.direccion()),
+                        instruccion.instruccion(), instruccion.codigo()});
+            }
+        }
+        int filaActual = -1;
         for (int i = 0; i < instrucciones.size(); i++) {
-            SimuladorRiscV.Instruccion instruccion = instrucciones.get(i);
-            modeloInstrucciones.addRow(new Object[]{formatoHex(instruccion.direccion()),
-                    instruccion.instruccion(), instruccion.codigo()});
-            if (instruccion.direccion() == nuevoEstado.pc()) filaActual = i;
+            if (instrucciones.get(i).direccion() == nuevoEstado.pc()) {
+                filaActual = i;
+                break;
+            }
         }
         if (filaActual >= 0) {
             tablaInstrucciones.setRowSelectionInterval(filaActual, filaActual);
@@ -295,13 +331,40 @@ public final class VistaRiscV extends JPanel {
             tablaInstrucciones.clearSelection();
         }
 
-        modeloRegistros.setRowCount(0);
-        for (SimuladorRiscV.Registro registro : nuevoEstado.registros()) {
-            modeloRegistros.addRow(new Object[]{registro.nombre(), registro.valor()});
+        List<SimuladorRiscV.Registro> registros = nuevoEstado.registros();
+        if (modeloRegistros.getRowCount() != registros.size()) {
+            modeloRegistros.setRowCount(0);
+            for (SimuladorRiscV.Registro registro : registros) {
+                modeloRegistros.addRow(new Object[]{registro.nombre(), registro.valor()});
+            }
+        } else {
+            for (int i = 0; i < registros.size(); i++) {
+                SimuladorRiscV.Registro registro = registros.get(i);
+                if (!registro.nombre().equals(modeloRegistros.getValueAt(i, 0))) {
+                    modeloRegistros.setValueAt(registro.nombre(), i, 0);
+                }
+                if (!registro.valor().equals(modeloRegistros.getValueAt(i, 1))) {
+                    modeloRegistros.setValueAt(registro.valor(), i, 1);
+                }
+            }
         }
-        modeloMemoria.setRowCount(0);
-        for (SimuladorRiscV.CeldaMemoria celda : nuevoEstado.memoria()) {
-            modeloMemoria.addRow(new Object[]{celda.direccion(), celda.valor()});
+
+        List<SimuladorRiscV.CeldaMemoria> memoria = nuevoEstado.memoria();
+        if (modeloMemoria.getRowCount() != memoria.size()) {
+            modeloMemoria.setRowCount(0);
+            for (SimuladorRiscV.CeldaMemoria celda : memoria) {
+                modeloMemoria.addRow(new Object[]{celda.direccion(), celda.valor()});
+            }
+        } else {
+            for (int i = 0; i < memoria.size(); i++) {
+                SimuladorRiscV.CeldaMemoria celda = memoria.get(i);
+                if (!celda.direccion().equals(modeloMemoria.getValueAt(i, 0))) {
+                    modeloMemoria.setValueAt(celda.direccion(), i, 0);
+                }
+                if (!celda.valor().equals(modeloMemoria.getValueAt(i, 1))) {
+                    modeloMemoria.setValueAt(celda.valor(), i, 1);
+                }
+            }
         }
         actualizarSalida(nuevoEstado.salida());
         resultados.setText("Estado: " + nuevoEstado.mensaje()
@@ -337,6 +400,7 @@ public final class VistaRiscV extends JPanel {
 
     private void limpiarTablas() {
         modeloInstrucciones.setRowCount(0);
+        instruccionesMostradas = List.of();
         modeloMemoria.setRowCount(0);
         modeloRegistros.setRowCount(0);
         cargarRegistrosIniciales();
