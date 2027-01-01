@@ -43,6 +43,7 @@ public final class GeneradorRiscV {
         this.memoria.setEmisorCadenas(this.cadenas);
     }
 
+    /** Traduce las cuádruplas a un programa ensamblador RISC-V completo. */
     public String traducir() {
         reiniciarEstado();
         emitirDatos();
@@ -76,6 +77,7 @@ public final class GeneradorRiscV {
         return ensamblador.toString();
     }
 
+    /** Limpia los buffers y detecta si se necesitan rutinas de texto o formato. */
     private void reiniciarEstado() {
         datos.setLength(0);
         principal.setLength(0);
@@ -89,6 +91,7 @@ public final class GeneradorRiscV {
         actualizarContextoEmision(principal, null);
     }
 
+    /** Redirige la emisión al cuerpo de la función actual. */
     private void actualizarContextoEmision(StringBuilder nuevoCuerpo, String nuevaFuncion) {
         cuerpo = nuevoCuerpo;
         funcionActual = nuevaFuncion;
@@ -96,6 +99,7 @@ public final class GeneradorRiscV {
         cadenas.setCuerpo(nuevoCuerpo);
     }
 
+    /** Declara stack, heap, buffers y temporales globales en la sección de datos. */
     private void emitirDatos() {
         datos.append(".data\n.align 2\n")
                 .append("stack: .space ").append(TAMANO_MEMORIA_CELDAS * 4).append('\n')
@@ -112,6 +116,7 @@ public final class GeneradorRiscV {
         }
     }
 
+    /** Abre el bloque de una función o del programa principal. */
     private void iniciarFuncion(String nombre) {
         dentroDeFuncion = true;
         argumentos.clear();
@@ -127,6 +132,7 @@ public final class GeneradorRiscV {
                 .append("    sw ra, 12(sp)\n");
     }
 
+    /** Cierra la función actual y restaura la emisión del programa principal. */
     private void terminarFuncion() {
         if (funcionActual != null && !AnalizadorTiposRiscV.esMain(funcionActual)) {
             memoria.emitirStoreStackOffset(0, "zero");
@@ -140,6 +146,7 @@ public final class GeneradorRiscV {
         actualizarContextoEmision(principal, null);
     }
 
+    /** Traduce una cuádrupla TAC a instrucciones RISC-V. */
     private void emitir(Cuadrupla cuadrupla) {
         String op = cuadrupla.op();
         String a1 = cuadrupla.arg1();
@@ -179,6 +186,7 @@ public final class GeneradorRiscV {
         }
     }
 
+    /** Emite operaciones aritméticas, lógicas y comparaciones. */
     private void emitirOperacion(String op, String resultado, String a1, String a2) {
         if (("+".equals(op) || "-".equals(op)) && a2 == null) {
             memoria.cargarOperando(a1, "ft0");
@@ -240,6 +248,7 @@ public final class GeneradorRiscV {
         memoria.guardarDestino(resultado, "ft2");
     }
 
+    /** Emite la negación lógica de un operando. */
     private void emitirNegacion(String resultado, String operando) {
         memoria.cargarOperando(operando, "ft0");
         cuerpo.append("    fmv.w.x ft1, zero\n")
@@ -248,6 +257,7 @@ public final class GeneradorRiscV {
         memoria.guardarDestino(resultado, "ft2");
     }
 
+    /** Emite un salto condicional para ifTrue o ifFalse. */
     private void emitirRama(String op, String condicion, String destino) {
         memoria.cargarOperando(condicion, "ft0");
         cuerpo.append("    fmv.w.x ft1, zero\n")
@@ -256,6 +266,7 @@ public final class GeneradorRiscV {
                 .append(" t0, ").append(AnalizadorTiposRiscV.nombreEtiqueta(destino)).append('\n');
     }
 
+    /** Imprime un valor según su tipo. */
     private void emitirPrint(String operando) {
         if (operando == null || "SALTO".equals(operando)) {
             emitirSaltoDeLinea();
@@ -296,11 +307,13 @@ public final class GeneradorRiscV {
         }
     }
 
+    /** Imprime un salto de línea. */
     private void emitirSaltoDeLinea() {
         cuerpo.append("    li a0, 10\n")
                 .append("    li a7, 11\n    ecall\n");
     }
 
+    /** Reserva espacio en el heap para un objeto o arreglo. */
     private void emitirNuevo(String resultado, String tipo, String tamano) {
         cuerpo.append("    fcvt.s.w ft0, s1\n");
         memoria.guardarDestino(resultado, "ft0");
@@ -314,6 +327,7 @@ public final class GeneradorRiscV {
         argumentos.clear();
     }
 
+    /** Reserva un arreglo vacío usando las dimensiones indicadas en los argumentos. */
     private void emitirNuevoArreglo(String resultado, String cantidadDimensiones) {
         int cantidad = Math.max(parseInt(cantidadDimensiones), 0);
         cuerpo.append("    fcvt.s.w ft0, s1\n");
@@ -327,6 +341,7 @@ public final class GeneradorRiscV {
         argumentos.clear();
     }
 
+    /** Reserva un arreglo inicializado con el tamaño indicado. */
     private void emitirNuevoArregloInicializado(String resultado, String tamano) {
         cuerpo.append("    fcvt.s.w ft0, s1\n");
         memoria.guardarDestino(resultado, "ft0");
@@ -334,18 +349,21 @@ public final class GeneradorRiscV {
         cuerpo.append("    fcvt.w.s t0, ft0, rtz\n    add s1, s1, t0\n");
     }
 
+    /** Calcula la dirección de un elemento de arreglo en el heap. */
     private void emitirDireccionIndice(String resultado, String base, String indice) {
         memoria.calcularIndiceHeap(base, indice);
         cuerpo.append("    fcvt.s.w ft0, t2\n");
         memoria.guardarDestino(resultado, "ft0");
     }
 
+    /** Carga un elemento de arreglo desde el heap. */
     private void emitirCargaIndice(String resultado, String base, String indice) {
         memoria.calcularIndiceHeap(base, indice);
         memoria.cargarCeldaHeap("t2", "ft0");
         memoria.guardarDestino(resultado, "ft0");
     }
 
+    /** Calcula la dirección de un campo dentro de un objeto. */
     private void emitirDireccionCampo(String resultado, String base, String campo) {
         memoria.cargarOperando(base, "ft0");
         cuerpo.append("    fcvt.w.s t0, ft0, rtz\n    li t1, ")
@@ -354,6 +372,7 @@ public final class GeneradorRiscV {
         memoria.guardarDestino(resultado, "ft0");
     }
 
+    /** Carga el valor de un campo de un objeto. */
     private void emitirCargaCampo(String resultado, String base, String campo) {
         memoria.cargarOperando(base, "ft0");
         cuerpo.append("    fcvt.w.s t0, ft0, rtz\n    li t1, ")
@@ -362,6 +381,7 @@ public final class GeneradorRiscV {
         memoria.guardarDestino(resultado, "ft0");
     }
 
+    /** Almacena un valor en una dirección de memoria. */
     private void emitirStore(String direccion, String valor) {
         memoria.cargarOperando(valor, "ft0");
         memoria.cargarOperando(direccion, "ft5");
@@ -369,6 +389,7 @@ public final class GeneradorRiscV {
         memoria.guardarCeldaHeap("t0", "ft0");
     }
 
+    /** Prepara los argumentos, invoca una función y recupera su resultado. */
     private void emitirLlamada(String funcion, String resultado, String cantidadArgumentos) {
         String resuelta = tipos.resolverFuncion(funcion);
         int cantidad = Math.max(parseInt(cantidadArgumentos), argumentos.isEmpty() ? 0 : argumentos.lastKey() + 1);
@@ -403,6 +424,7 @@ public final class GeneradorRiscV {
         argumentos.clear();
     }
 
+    /** Devuelve un valor de la función o finaliza el programa principal. */
     private void emitirRetorno(String valor) {
         if (valor == null) {
             cuerpo.append("    fmv.w.x ft0, zero\n");
@@ -417,6 +439,7 @@ public final class GeneradorRiscV {
         }
     }
 
+    /** Convierte un valor al tipo indicado por la cuádrupla. */
     private void emitirConversion(String resultado, String valor, String tipo) {
         memoria.cargarOperando(valor, "ft0");
         if (AnalizadorTiposRiscV.esTipoEntero(AnalizadorTiposRiscV.normalizarTipo(tipo))) {
@@ -425,6 +448,7 @@ public final class GeneradorRiscV {
         memoria.guardarDestino(resultado, "ft0");
     }
 
+    /** Lee un valor de la entrada según la operación TAC. */
     private void emitirLectura(String op, String destino) {
         switch (op) {
             case "SCAN_INT" -> cuerpo.append("    li a7, 5\n    ecall\n")
@@ -456,10 +480,12 @@ public final class GeneradorRiscV {
         if (!"SCAN_TEXT".equals(op)) memoria.guardarDestino(destino, "ft0");
     }
 
+    /** Genera un identificador único para etiquetas locales. */
     private int nuevaEtiqueta() {
         return ++siguienteEtiqueta;
     }
 
+    /** Convierte un operando numérico a entero, usando 0 si no es válido. */
     private static int parseInt(String valor) {
         try {
             return Integer.parseInt(valor == null ? "0" : valor.trim());

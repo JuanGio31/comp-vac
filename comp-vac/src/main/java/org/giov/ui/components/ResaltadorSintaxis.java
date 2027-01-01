@@ -214,7 +214,8 @@ public final class ResaltadorSintaxis {
 
     private static ConfiguracionLexer configuracionY() {
         Map<Integer, Color> colores = new HashMap<>();
-        agregar(colores, COLOR_KEYWORD, org.giov.frontend.parser.ylang.LanguajeYLexer.SEC_ESTRUCTURAS,
+        agregar(colores, COLOR_KEYWORD, org.giov.frontend.parser.ylang.LanguajeYLexer.IMPORT,
+                org.giov.frontend.parser.ylang.LanguajeYLexer.SEC_ESTRUCTURAS,
                 org.giov.frontend.parser.ylang.LanguajeYLexer.SEC_FUNCIONES,
                 org.giov.frontend.parser.ylang.LanguajeYLexer.ESTRUCTURA,
                 org.giov.frontend.parser.ylang.LanguajeYLexer.DEFINIR,
@@ -281,7 +282,8 @@ public final class ResaltadorSintaxis {
 
     private static ConfiguracionLexer configuracionZetariano() {
         Map<Integer, Color> colores = new HashMap<>();
-        agregar(colores, COLOR_KEYWORD, ZetarianoLexer.PUBLIC, ZetarianoLexer.PRIVATE,
+        agregar(colores, COLOR_KEYWORD, ZetarianoLexer.PACKAGE, ZetarianoLexer.IMPORT,
+                ZetarianoLexer.PUBLIC, ZetarianoLexer.PRIVATE,
                 ZetarianoLexer.PROTECTED, ZetarianoLexer.OVERRIDE, ZetarianoLexer.CLASS,
                 ZetarianoLexer.EXTENDS, ZetarianoLexer.THIS, ZetarianoLexer.NEW,
                 ZetarianoLexer.RETURN, ZetarianoLexer.IF, ZetarianoLexer.ELSE,

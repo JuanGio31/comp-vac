@@ -28,6 +28,9 @@ public class Clase extends TipoCompuesto {
         return paquete;
     }
 
+    /**
+     * Devuelve el nombre canónico de la clase; incluye el paquete si existe.
+     */
     public String getIdentificador() {
         return paquete.isEmpty() ? getNombre() : paquete + "." + getNombre();
     }
@@ -40,6 +43,9 @@ public class Clase extends TipoCompuesto {
         this.superClase = superClase;
     }
 
+    /**
+     * Indica si esta clase es la misma o una subclase de la clase indicada.
+     */
     public boolean esSubclaseDe(String identificadorClase) {
         for (Clase actual = this; actual != null; actual = actual.superClase) {
             if (actual.getIdentificador().equals(identificadorClase)) return true;
@@ -82,6 +88,9 @@ public class Clase extends TipoCompuesto {
         return List.copyOf(resultado);
     }
 
+    /**
+     * Una clase acepta valores nulos y de sus propias subclases.
+     */
     @Override
     public boolean esAsignableDesde(Tipo origen) {
         if (origen instanceof TipoNulo) return true;

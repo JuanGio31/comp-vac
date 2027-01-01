@@ -34,7 +34,7 @@ public final class GeneradorInicializador {
             generador.emitir("+", Integer.toString(total), Integer.toString(cabecera),
                     totalConCabecera);
             String base = generador.nuevoTemporal();
-            generador.emitir("new", arreglo.getTipoElemento().getNombre(),
+            generador.emitir("new", generador.nombreTipo(arreglo.getTipoElemento()),
                     totalConCabecera, base);
             registrarCabecera(generador, base, dimensiones);
             registrarDimensiones(generador, base, dimensiones);
@@ -92,7 +92,7 @@ public final class GeneradorInicializador {
     private static int tamanoNivel(List<NodoExpresion> elementos, int nivel) {
         List<NodoExpresion> actuales = elementos;
         for (int i = 0; i < nivel && actuales != null && !actuales.isEmpty(); i++) {
-            NodoExpresion primero = actuales.get(0);
+            NodoExpresion primero = actuales.getFirst();
             actuales = primero instanceof NodoInitArreglo sub ? sub.getElementos() : null;
         }
         return actuales == null ? 1 : Math.max(actuales.size(), 1);
@@ -136,7 +136,7 @@ public final class GeneradorInicializador {
     private static String generarEstructura(GeneradorCuadruplas generador, NodoInitArreglo nodo,
                                             Estructura estructura) {
         String temp = generador.nuevoTemporal();
-        generador.emitir("new", estructura.getNombre(), null, temp);
+        generador.emitir("new", generador.nombreTipo(estructura), null, temp);
         List<String> campos = new ArrayList<>(estructura.nombresCampos());
         List<NodoExpresion> elementos = nodo.getElementos();
         int total = Math.min(campos.size(), elementos.size());

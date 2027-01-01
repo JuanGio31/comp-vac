@@ -21,7 +21,7 @@ final class NombresTAC {
                         Function<NodoAST, Tipo> resolvedorTipo) {
         if (parametros.isEmpty()) return nombre;
         List<String> tipos = parametros.stream()
-                .map(parametro -> resolvedorTipo.apply(parametro))
+                .map(resolvedorTipo)
                 .map(NombresTAC::tokenTipo)
                 .toList();
         return nombre + "_" + String.join("_", tipos);
@@ -41,9 +41,19 @@ final class NombresTAC {
                 .orElse("");
     }
 
+    /**
+     * Devuelve el nombre canónico del tipo; las clases incluyen su paquete.
+     */
+    static String nombreTipo(Tipo tipo) {
+        if (tipo == null) return "";
+        return tipo instanceof Clase clase ? clase.getIdentificador() : tipo.getNombre();
+    }
+
+    /**
+     * Codifica un tipo para usarlo dentro de firmas de funciones.
+     */
     static String tokenTipo(Tipo tipo) {
-        String nombre = tipo instanceof Clase clase
-                ? clase.getIdentificador() : tipo.getNombre();
+        String nombre = nombreTipo(tipo);
         return nombre.replace("_", "__")
                 .replace(".", "_p_").replace("[", "_l_")
                 .replace("]", "_r_").replace(",", "_c_");

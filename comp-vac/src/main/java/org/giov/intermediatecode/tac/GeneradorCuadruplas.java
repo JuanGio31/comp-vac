@@ -214,6 +214,13 @@ public class GeneradorCuadruplas {
         return NombresTAC.firma(simbolo);
     }
 
+    /**
+     * Devuelve el nombre canónico del tipo para usarlo en las cuádruplas.
+     */
+    public String nombreTipo(Tipo tipo) {
+        return NombresTAC.nombreTipo(tipo);
+    }
+
     public String tokenTipo(Tipo tipo) {
         return NombresTAC.tokenTipo(tipo);
     }

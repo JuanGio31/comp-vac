@@ -7,6 +7,9 @@ public final class Normalizar {
     private Normalizar() {
     }
 
+    /**
+     * Convierte los alias de tipos de los lenguajes a sus nombres canónicos.
+     */
     public static String tipo(String raw) {
         if (raw == null) return null;
         return switch (raw.toLowerCase(Locale.ROOT)) {

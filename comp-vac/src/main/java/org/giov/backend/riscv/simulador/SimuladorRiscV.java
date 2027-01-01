@@ -104,6 +104,7 @@ public final class SimuladorRiscV {
         return capturarEstado("Programa reiniciado");
     }
 
+    /** Coloca la entrada inicial en el flujo que leerá el programa. */
     private void agregarEntradaInicial(EntradaBloqueante entradaBloqueante) {
         if (entrada.isEmpty()) return;
         entradaBloqueante.agregar(entrada);
@@ -112,6 +113,7 @@ public final class SimuladorRiscV {
         }
     }
 
+    /** Conecta el flujo interactivo a la entrada estándar de RARS. */
     private static void conectarEntrada(Program programa, EntradaBloqueante entrada) {
         try {
             Field campoFds = Program.class.getDeclaredField("fds");
@@ -124,6 +126,7 @@ public final class SimuladorRiscV {
         }
     }
 
+    /** Construye una instantánea con registros, memoria y salida actuales. */
     private Estado capturarEstado(String mensaje) {
         int pc = RegisterFile.getProgramCounter();
         List<Registro> registros = new ArrayList<>(32);
@@ -150,6 +153,7 @@ public final class SimuladorRiscV {
                 mensaje, finalizado, motivo == Simulator.Reason.BREAKPOINT, programa.getExitCode());
     }
 
+    /** Devuelve la salida estándar y los errores acumulados por el programa. */
     private String salidaActual() {
         String salida = programa.getSTDOUT();
         String errores = programa.getSTDERR();
@@ -157,6 +161,7 @@ public final class SimuladorRiscV {
         return salida;
     }
 
+    /** Extrae las instrucciones ensambladas de la memoria del programa. */
     private static List<Instruccion> cargarInstrucciones(Memory memoria) {
         List<Instruccion> resultado = new ArrayList<>();
         int limite = Memory.textLimitAddress;
@@ -176,6 +181,7 @@ public final class SimuladorRiscV {
         return List.copyOf(resultado);
     }
 
+    /** Traduce el motivo de parada de RARS a un mensaje legible. */
     private static String descripcion(Simulator.Reason motivo) {
         return switch (motivo) {
             case BREAKPOINT -> "Pausado en ebreak";
@@ -188,6 +194,7 @@ public final class SimuladorRiscV {
         };
     }
 
+    /** Formatea un entero como dirección de 32 bits en hexadecimal. */
     private static String formatoHex(int valor) {
         return String.format(Locale.ROOT, "0x%08X", valor);
     }
@@ -250,6 +257,7 @@ public final class SimuladorRiscV {
             return valor;
         }
 
+        /** Lee varios bytes, esperando solo por el primero disponible. */
         @Override
         public int read(byte[] destino, int desplazamiento, int longitud) throws IOException {
             Objects.checkFromIndexSize(desplazamiento, longitud, destino.length);

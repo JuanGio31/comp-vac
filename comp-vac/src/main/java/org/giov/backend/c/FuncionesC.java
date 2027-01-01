@@ -56,6 +56,9 @@ final class FuncionesC {
         }
     }
 
+    /**
+     * Resuelve el nombre de una llamada TAC a la etiqueta de su símbolo.
+     */
     String resolver(String nombre, int cantidadArgumentos) {
         if (nombre == null) return null;
         if (etiquetas.contains(nombre) || nombres.containsKey(nombre)) {
@@ -80,6 +83,9 @@ final class FuncionesC {
                 .orElse(nombre);
     }
 
+    /**
+     * Convierte una etiqueta TAC en un identificador válido de C.
+     */
     String nombreC(String funcion) {
         if (funcion == null || funcion.isBlank()) return "funcion";
         return funcion.replace("::", "_").replace('$', '_').replaceAll("[^A-Za-z0-9_]", "_");
@@ -118,6 +124,9 @@ final class FuncionesC {
                 : simbolo.getClaseDeclarante() + "::" + firma;
     }
 
+    /**
+     * Codifica un tipo para construir la etiqueta de una función.
+     */
     private String tokenTipo(Tipo tipo) {
         String nombre = tipo instanceof Clase clase ? clase.getIdentificador() : tipo.getNombre();
         return nombre.replace("_", "__")

@@ -20,15 +20,18 @@ final class EmisorMemoriaRiscV {
         this.temporalesMain = temporalesMain;
     }
 
+    /** Asocia el emisor usado para materializar literales de cadena. */
     void setEmisorCadenas(EmisorCadenasRiscV emisorCadenas) {
         this.emisorCadenas = emisorCadenas;
     }
 
+    /** Indica el buffer y la función donde se emitirán las instrucciones. */
     void setContextoEmision(StringBuilder cuerpo, String funcionActual) {
         this.cuerpo = cuerpo;
         this.funcionActual = funcionActual;
     }
 
+    /** Carga un operando en un registro flotante, resolviendo literales y memoria. */
     void cargarOperando(String operando, String registroFloat) {
         if (operando == null || "null".equals(operando)) {
             cuerpo.append("    fmv.w.x ").append(registroFloat).append(", zero\n");
@@ -81,6 +84,7 @@ final class EmisorMemoriaRiscV {
         cargarVariable(operando, registroFloat);
     }
 
+    /** Guarda un registro flotante en el destino TAC indicado. */
     void guardarDestino(String destino, String registroFloat) {
         if (destino == null) return;
         if (destino.startsWith("*")) {
@@ -115,12 +119,14 @@ final class EmisorMemoriaRiscV {
         }
     }
 
+    /** Carga en un registro el valor de una celda del stack. */
     void emitirCargaStackOffset(int offset, String destino) {
         cuerpo.append("    li t0, ").append(offset).append("\n    add t0, t0, s0\n")
                 .append("    slli t0, t0, 2\n    la t1, stack\n    add t0, t0, t1\n")
                 .append("    flw ").append(destino).append(", 0(t0)\n");
     }
 
+    /** Guarda un registro en una celda del stack. */
     void emitirStoreStackOffset(int offset, String fuente) {
         if ("zero".equals(fuente)) {
             cuerpo.append("    fmv.w.x ft6, zero\n");
@@ -131,12 +137,14 @@ final class EmisorMemoriaRiscV {
                 .append("    fsw ").append(fuente).append(", 0(t0)\n");
     }
 
+    /** Carga una celda del heap a partir de su índice. */
     void cargarCeldaHeap(String indice, String destino) {
         cuerpo.append("    slli t4, ").append(indice).append(", 2\n")
                 .append("    la t5, heap\n    add t5, t5, t4\n")
                 .append("    flw ").append(destino).append(", 0(t5)\n");
     }
 
+    /** Guarda un registro en una celda del heap a partir de su índice. */
     void guardarCeldaHeap(String indice, String fuente) {
         if ("zero".equals(fuente)) {
             cuerpo.append("    fmv.w.x ft6, zero\n");
@@ -147,12 +155,14 @@ final class EmisorMemoriaRiscV {
                 .append("    fsw ").append(fuente).append(", 0(t5)\n");
     }
 
+    /** Suma base e índice y deja en t2 la celda del heap resultante. */
     void calcularIndiceHeap(String base, String indice) {
         cargarOperando(base, "ft5");
         cargarOperando(indice, "ft6");
         cuerpo.append("    fcvt.w.s t0, ft5, rtz\n    fcvt.w.s t1, ft6, rtz\n    add t2, t0, t1\n");
     }
 
+    /** Suma la cantidad indicada al puntero de pila sp. */
     void ajustarSp(int cantidad) {
         if (cantidad == 0) return;
         if (cantidad >= -2048 && cantidad <= 2047) {
@@ -163,6 +173,7 @@ final class EmisorMemoriaRiscV {
         }
     }
 
+    /** Suma la cantidad indicada al puntero de pila de datos s0. */
     void ajustarP(int cantidad) {
         if (cantidad >= -2048 && cantidad <= 2047) {
             cuerpo.append("    addi s0, s0, ").append(cantidad).append('\n');
@@ -172,11 +183,13 @@ final class EmisorMemoriaRiscV {
         }
     }
 
+    /** Convierte un entero a flotante y lo carga en el registro indicado. */
     private void emitirFloatEntero(String registroFloat, int valor) {
         cuerpo.append("    li t0, ").append(valor).append('\n')
                 .append("    fcvt.s.w ").append(registroFloat).append(", t0\n");
     }
 
+    /** Carga una variable desde el stack o desde los temporales de main. */
     private void cargarVariable(String variable, String registroFloat) {
         String temporalMain = temporalesMain.get(variable);
         if (temporalMain != null && AnalizadorTiposRiscV.esFuncionPrincipal(funcionActual)) {
@@ -199,18 +212,21 @@ final class EmisorMemoriaRiscV {
         }
     }
 
+    /** Carga una dirección absoluta del stack global. */
     private void emitirCargaStackAbsoluto(int offset, String destino) {
         cuerpo.append("    li t0, ").append(offset).append('\n')
                 .append("    slli t0, t0, 2\n    la t1, stack\n    add t0, t0, t1\n")
                 .append("    flw ").append(destino).append(", 0(t0)\n");
     }
 
+    /** Guarda un valor en una dirección absoluta del stack global. */
     private void emitirStoreStackAbsoluto(int offset, String fuente) {
         cuerpo.append("    li t0, ").append(offset).append('\n')
                 .append("    slli t0, t0, 2\n    la t1, stack\n    add t0, t0, t1\n")
                 .append("    fsw ").append(fuente).append(", 0(t0)\n");
     }
 
+    /** Indica si el operando tiene la forma base[índice]. */
     private static boolean esAccesoArreglo(String operando) {
         return operando != null && operando.indexOf('[') > 0 && operando.endsWith("]");
     }

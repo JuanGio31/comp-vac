@@ -7,6 +7,8 @@ import org.giov.frontend.types.Tipo;
 
 import java.util.*;
 import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
+import java.util.function.UnaryOperator;
 
 final class AnalizadorTiposC {
 
@@ -15,6 +17,8 @@ final class AnalizadorTiposC {
     private final Map<String, Tipo> retornosConocidos;
     private final BiFunction<String, Integer, String> resolverFuncion;
     private final BiFunction<String, String, Tipo> buscarCampo;
+    private final UnaryOperator<String> normalizarTipo;
+    private final BiPredicate<String, String> esAsignable;
 
     private final Map<String, String> retornosInferidos = new HashMap<>();
     /** Tipo del valor guardado por un operando o variable. */
@@ -26,12 +30,16 @@ final class AnalizadorTiposC {
                      Map<String, Simbolo> simbolosFunciones,
                      Map<String, Tipo> retornosConocidos,
                      BiFunction<String, Integer, String> resolverFuncion,
-                     BiFunction<String, String, Tipo> buscarCampo) {
+                     BiFunction<String, String, Tipo> buscarCampo,
+                     UnaryOperator<String> normalizarTipo,
+                     BiPredicate<String, String> esAsignable) {
         this.cuadruplas = cuadruplas;
         this.simbolosFunciones = simbolosFunciones;
         this.retornosConocidos = retornosConocidos;
         this.resolverFuncion = resolverFuncion;
         this.buscarCampo = buscarCampo;
+        this.normalizarTipo = normalizarTipo;
+        this.esAsignable = esAsignable;
     }
 
     void reiniciar() {
@@ -228,18 +236,28 @@ final class AnalizadorTiposC {
     }
 
     private boolean fijarTipoBase(String destino, String tipo) {
-        if (destino == null || tipo == null || "?".equals(tipo)
-                || esAccesoArreglo(destino) || destino.startsWith("*")) {
+        if (destino == null || tipo == null) return false;
+        String normalizado = normalizarTipo.apply(tipo);
+        if ("?".equals(normalizado) || esAccesoArreglo(destino) || destino.startsWith("*")) {
             return false;
         }
         String existente = tipoBase.get(destino);
-        if (existente != null && !existente.equals(tipo) && !sonTiposCompatibles(existente, tipo)) {
-            throw new IllegalStateException(
-                    "Tipo incompatible para '" + destino + "': era '" + existente + "', se intentó asignar '" + tipo + "'");
+        if (existente != null && !existente.equals(normalizado)) {
+            boolean numerico = sonTiposCompatibles(existente, normalizado);
+            boolean destinoAceptaOrigen = esAsignable.test(existente, normalizado);
+            boolean origenAceptaDestino = esAsignable.test(normalizado, existente);
+            if (!numerico && !destinoAceptaOrigen && !origenAceptaDestino) {
+                throw new IllegalStateException(
+                        "Tipo incompatible para '" + destino + "': era '" + existente
+                                + "', se intentó asignar '" + normalizado + "'");
+            }
+            if (!numerico && destinoAceptaOrigen && !origenAceptaDestino) {
+                return tipoElementoArreglo.remove(destino) != null;
+            }
         }
         boolean cambio = tipoElementoArreglo.remove(destino) != null;
-        if (!tipo.equals(existente)) {
-            tipoBase.put(destino, tipo);
+        if (!normalizado.equals(existente)) {
+            tipoBase.put(destino, normalizado);
             cambio = true;
         }
         return cambio;
@@ -255,6 +273,7 @@ final class AnalizadorTiposC {
             return false;
         }
         String elemento = (tipoElemento == null || tipoElemento.isBlank()) ? "?" : tipoElemento;
+        if (!"?".equals(elemento)) elemento = normalizarTipo.apply(elemento);
         boolean cambio = tipoBase.remove(destino) != null;
         if (!elemento.equals(tipoElementoArreglo.get(destino))) {
             tipoElementoArreglo.put(destino, elemento);

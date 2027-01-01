@@ -43,30 +43,12 @@ public class PanelCodeTest {
     }
 
     @Test
-    public void coloreaLaSalidaRiscVDeSoloLectura() throws Exception {
+    public void separaElCodigoRiscVDeLasPestanasDeCodigoIntermedio() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             PanelCode panel = new PanelCode();
-            String codigoRiscV = ".text\n"
-                    + ".globl main\n"
-                    + "main:\n"
-                    + "    li a7, 10 # terminar\n"
-                    + "    ecall\n"
-                    + "mensaje: .asciz \"hola\"\n";
-
-            panel.setCodigoRiscV(codigoRiscV);
-
-            assertEquals(codigoRiscV, panel.getCodigoRiscV().getText());
-            assertFalse(panel.getCodigoRiscV().isEditable());
-
-            Set<Color> colores = new HashSet<>();
-            colores.add(colorEnRiscV(panel, ".text"));
-            colores.add(colorEnRiscV(panel, "main:"));
-            colores.add(colorEnRiscV(panel, "li a7"));
-            colores.add(colorEnRiscV(panel, "a7"));
-            colores.add(colorEnRiscV(panel, "10"));
-            colores.add(colorEnRiscV(panel, "# terminar"));
-            colores.add(colorEnRiscV(panel, "\"hola\""));
-            assertEquals("Cada categoría de RISC-V debe tener un color distinto", 7, colores.size());
+            assertEquals(2, panel.getTabs().getTabCount());
+            assertEquals("C3D clásico", panel.getTabs().getTitleAt(0));
+            assertEquals("Salida C", panel.getTabs().getTitleAt(1));
         });
     }
 
@@ -77,10 +59,4 @@ public class PanelCodeTest {
                 .getCharacterElement(inicio + desplazamiento).getAttributes());
     }
 
-    private static Color colorEnRiscV(PanelCode panel, String texto) {
-        int inicio = panel.getCodigoRiscV().getText().indexOf(texto);
-        assertTrue("No se encontró el fragmento: " + texto, inicio >= 0);
-        return StyleConstants.getForeground(panel.getCodigoRiscV().getStyledDocument()
-                .getCharacterElement(inicio).getAttributes());
-    }
 }

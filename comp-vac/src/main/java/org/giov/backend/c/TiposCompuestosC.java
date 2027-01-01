@@ -2,7 +2,10 @@ package org.giov.backend.c;
 
 import org.giov.frontend.semantic.ColeccionContext;
 import org.giov.frontend.types.Tipo;
+import org.giov.frontend.types.compuestos.Clase;
 import org.giov.frontend.types.compuestos.TipoCompuesto;
+
+import java.util.Objects;
 
 final class TiposCompuestosC {
 
@@ -26,6 +29,29 @@ final class TiposCompuestosC {
             offset++;
         }
         return 0;
+    }
+
+    /**
+     * Normaliza un tipo al nombre canónico de la tabla; las clases usan paquete.Clase.
+     */
+    String normalizarTipo(String nombreTipo) {
+        if (nombreTipo == null) return null;
+        Tipo tipo = resolverTipo(nombreTipo);
+        if (tipo instanceof Clase clase) return clase.getIdentificador();
+        return tipo != null ? tipo.getNombre() : nombreTipo;
+    }
+
+    /**
+     * Indica si un valor del tipo origen puede asignarse al tipo destino,
+     * contemplando la herencia entre clases.
+     */
+    boolean esAsignable(String destino, String origen) {
+        if (destino == null || origen == null) return false;
+        if (Objects.equals(destino, origen)) return true;
+        Tipo tipoDestino = resolverTipo(destino);
+        Tipo tipoOrigen = resolverTipo(origen);
+        if (tipoDestino == null || tipoOrigen == null) return false;
+        return tipoDestino.esAsignableDesde(tipoOrigen);
     }
 
     int tamanoEnCeldas(String nombreTipo) {

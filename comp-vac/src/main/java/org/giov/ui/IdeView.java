@@ -20,6 +20,8 @@ import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.TreeCellRenderer;
 import javax.swing.tree.TreePath;
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
@@ -51,6 +53,7 @@ public class IdeView {
     private final PanelNotificaciones notificaciones = new PanelNotificaciones();
     private Path raizProyecto = Path.of(".").toAbsolutePath();
     private final PanelCode c3d = new PanelCode();
+    private final PanelCodigoRiscV codigoRiscV = new PanelCodigoRiscV();
     private ResultadoAnalisis ultimoResultado;
 
     public IdeView(Controlador controlador) {
@@ -78,6 +81,7 @@ public class IdeView {
         Icon iconoSimbolos = crearIcono("icons/simbolos.svg", 20, 20, new Color(0x8A63B8));
         Icon iconoCuadruplas = new FlatSVGIcon("icons/cuadrupla.svg", 20, 20);
         Icon iconoCode = new FlatSVGIcon("icons/code.svg", 20, 20);
+        Icon iconoRiscV = new FlatSVGIcon("icons/riscv.svg", 20, 20);
 
         panelInferior.addPanel("terminal", "Terminal", iconoTerminal, terminal);
         panelInferior.addPanel("errores", "Reporte", iconoReporte, tablaErrores);
@@ -85,6 +89,7 @@ public class IdeView {
         panelInferior.addPanel("símbolos", "Tabla de Símbolos", iconoSimbolos, panelSimbolos);
         panelInferior.addPanel("cuádruplas", "Cuádruplas", iconoCuadruplas, panelCuadruplas);
         panelInferior.addPanel("código intermedio", "Código Intermedio", iconoCode, c3d);
+        panelInferior.addPanel("riscv", "RISC-V", iconoRiscV, codigoRiscV);
         frame = new IdeLayoutBuilder("Code IDE")
                 .toolBar(crearToolBar())
                 .explorer(explorador)
@@ -94,6 +99,7 @@ public class IdeView {
                 .build();
         frame.getContentPane().add(notificaciones, BorderLayout.EAST);
         frame.setContentPane(new PanelVistas(frame.getContentPane(), vistaRiscV));
+        instalarAtajosDeTeclado();
         frame.pack();
         frame.setLocationRelativeTo(null);
         frame.addWindowListener(new WindowAdapter() {
@@ -218,7 +224,7 @@ public class IdeView {
 
         JButton guardar = BotonesEstilo.crear("Guardar", BotonesEstilo.PASTEL_AMBAR, BotonesEstilo.TEXTO_AMBAR);
         configurarBotonToolbar(guardar, "icons/save.svg", 104);
-        guardar.setToolTipText("Guarda el archivo activo en disco");
+        guardar.setToolTipText("Guarda el archivo activo en disco (Ctrl+S)");
         guardar.addActionListener(e -> guardar());
 
         JButton analizar = BotonesEstilo.crear("Analizar", BotonesEstilo.PASTEL_VERDE, BotonesEstilo.TEXTO_VERDE);
@@ -265,6 +271,20 @@ public class IdeView {
         FlatSVGIcon.ColorFilter filtro = new FlatSVGIcon.ColorFilter(colorOriginal ->
                 new Color(color.getRed(), color.getGreen(), color.getBlue(), colorOriginal.getAlpha()));
         return new FlatSVGIcon(ruta, ancho, alto).setColorFilter(filtro);
+    }
+
+    /** Registra el atajo de guardado (Ctrl+S o Cmd+S en macOS) en toda la ventana. */
+    private void instalarAtajosDeTeclado() {
+        KeyStroke atajo = KeyStroke.getKeyStroke(
+                KeyEvent.VK_S, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx());
+        JRootPane root = frame.getRootPane();
+        root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(atajo, "guardarArchivo");
+        root.getActionMap().put("guardarArchivo", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent evento) {
+                guardar();
+            }
+        });
     }
 
     private void guardar() {
@@ -497,7 +517,7 @@ public class IdeView {
         panelCuadruplas.setCuadruplas(resultado.cuadruplas());
         c3d.setCodigoIzquierda(resultado.c3d());
         c3d.setCodigoDerecha(resultado.salidaC());
-        c3d.setCodigoRiscV(resultado.salidaRiscV());
+        codigoRiscV.setCodigo(resultado.salidaRiscV());
         vistaRiscV.setCodigoRiscV(resultado.salidaRiscV());
         actualizarReporte(resultado.errores());
         if (resultado.errores().isEmpty()) panelInferior.show("cuadruplas");

@@ -34,7 +34,7 @@ public final class GeneradorDeclaracionesTAC {
             generador.emitirScan(variable, tipoVariable);
             return;
         }
-        if (tipoVariable instanceof Arreglo arreglo && inicializador instanceof NodoInitArreglo init) {
+        if (tipoVariable instanceof Arreglo && inicializador instanceof NodoInitArreglo init) {
             String valor = generador.generarExpresion(init);
             generador.emitirAsignacion(valor, variable);
             if (generador.tieneDimensionesArreglo(valor)) {
@@ -78,7 +78,7 @@ public final class GeneradorDeclaracionesTAC {
         List<Integer> dimensionesTipo = arreglo.getDimensiones();
         int cantidad = Math.max(dimensionesTipo.size(), dimensiones.size());
         for (int i = dimensiones.size(); i < cantidad; i++) {
-            Integer tamano = i < dimensionesTipo.size() ? dimensionesTipo.get(i) : null;
+            Integer tamano = dimensionesTipo.get(i);
             dimensiones.add(tamano == null ? "0" : Integer.toString(Math.max(tamano, 0)));
         }
         for (int i = 0; i < dimensiones.size(); i++) {
@@ -102,7 +102,7 @@ public final class GeneradorDeclaracionesTAC {
         generador.emitir("+", total, Integer.toString(cabecera), totalConCabecera);
 
         String base = generador.nuevoTemporal();
-        generador.emitir("new", arreglo.getTipoElemento().getNombre(), totalConCabecera, base);
+        generador.emitir("new", generador.nombreTipo(arreglo.getTipoElemento()), totalConCabecera, base);
         for (int i = 0; i < dimensiones.size(); i++) {
             generador.emitirAsignacion(dimensiones.get(i), base + "[" + i + "]");
         }

@@ -47,6 +47,9 @@ public class TablaTipos {
         return tipos.computeIfAbsent(arreglo.getNombre(), nombre -> arreglo);
     }
 
+    /**
+     * Busca un tipo por su nombre; devuelve {@code null} si no está registrado.
+     */
     public Tipo get(String nombre) {
         return tipos.get(nombre);
     }

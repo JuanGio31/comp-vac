@@ -9,7 +9,6 @@ public class PanelCode extends JPanel {
     private final JTabbedPane tabs;
     private final JTextPane codigoIzquierda;
     private final JTextPane codigoDerecha;
-    private final JTextPane codigoRiscV;
 
     public PanelCode() {
         setLayout(new BorderLayout());
@@ -18,12 +17,10 @@ public class PanelCode extends JPanel {
 
         codigoIzquierda = crearTextPane();
         codigoDerecha = crearTextPane();
-        codigoRiscV = crearTextPane();
 
         // Cada pestaña: JTextPane dentro de un JScrollPane
         tabs.addTab("C3D clásico", envolverEnScroll(codigoIzquierda));
         tabs.addTab("Salida C", envolverEnScroll(codigoDerecha));
-        tabs.addTab("RISC-V", envolverEnScroll(codigoRiscV));
 
         add(tabs, BorderLayout.CENTER);
     }
@@ -66,12 +63,6 @@ public class PanelCode extends JPanel {
         codigoDerecha.setCaretPosition(0);
     }
 
-    public void setCodigoRiscV(String codigo) {
-        codigoRiscV.setText(codigo == null ? "" : codigo);
-        ResaltadorCodigoRiscV.resaltar(codigoRiscV);
-        codigoRiscV.setCaretPosition(0);
-    }
-
     /**
      * Acceso directo al JTextPane por si luego aplicas resaltado de sintaxis.
      */
@@ -81,10 +72,6 @@ public class PanelCode extends JPanel {
 
     public JTextPane getCodigoDerecha() {
         return codigoDerecha;
-    }
-
-    public JTextPane getCodigoRiscV() {
-        return codigoRiscV;
     }
 
     public JTabbedPane getTabs() {

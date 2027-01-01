@@ -3,6 +3,8 @@ package org.giov.intermediatecode.tac;
 import org.giov.frontend.ast.NodoExpresion;
 import org.giov.frontend.ast.nodos.expresiones.*;
 import org.giov.frontend.ast.nodos.sentencias.NodoLeer;
+import org.giov.frontend.types.Tipo;
+import org.giov.frontend.types.compuestos.Arreglo;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -130,7 +132,7 @@ public final class GeneradorExpresionesTAC {
             dims.add(dimension == null ? "0" : generador.generarExpresion(dimension));
         }
 
-        String total = dims.isEmpty() ? "0" : dims.get(0);
+        String total = dims.isEmpty() ? "0" : dims.getFirst();
         for (int i = 1; i < dims.size(); i++) {
             String producto = generador.nuevoTemporal();
             generador.emitir("*", total, dims.get(i), producto);
@@ -140,7 +142,11 @@ public final class GeneradorExpresionesTAC {
         generador.emitir("+", total, Integer.toString(dims.size()), totalConCabecera);
 
         String temp = generador.nuevoTemporal();
-        generador.emitir("new", nodo.getTipoElemento(), totalConCabecera, temp);
+        Tipo tipoArreglo = generador.tipo(nodo);
+        String tipoElemento = tipoArreglo instanceof Arreglo arreglo
+                ? generador.nombreTipo(arreglo.getTipoElemento())
+                : nodo.getTipoElemento();
+        generador.emitir("new", tipoElemento, totalConCabecera, temp);
         for (int i = 0; i < dims.size(); i++) {
             generador.emitirAsignacion(dims.get(i), temp + "[" + i + "]");
         }
@@ -151,7 +157,8 @@ public final class GeneradorExpresionesTAC {
     private static String generar(GeneradorCuadruplas generador, NodoNuevoObjeto nodo) {
         generador.verificarNodo(nodo);
         String objeto = generador.nuevoTemporal();
-        generador.emitir("new", nodo.getNombreClase(), null, objeto);
+        String nombreClase = generador.nombreTipo(generador.tipo(nodo));
+        generador.emitir("new", nombreClase, null, objeto);
 
         var constructor = generador.contexto().getLlamadaResuelta(nodo);
         if (constructor != null) {

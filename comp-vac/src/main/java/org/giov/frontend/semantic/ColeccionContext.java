@@ -3,26 +3,15 @@ package org.giov.frontend.semantic;
 import org.giov.frontend.ast.NodoAST;
 import org.giov.frontend.symbols.modelo.Simbolo;
 import org.giov.frontend.symbols.tabla.TablaSimbolos;
-import org.giov.frontend.types.compuestos.Arreglo;
-import org.giov.frontend.types.compuestos.Clase;
 import org.giov.frontend.types.TablaTipos;
 import org.giov.frontend.types.Tipo;
-import org.giov.frontend.types.compuestos.TipoCompuesto;
+import org.giov.frontend.types.compuestos.Arreglo;
+import org.giov.frontend.types.compuestos.Clase;
 import org.giov.frontend.types.especiales.TipoNulo;
 import org.giov.frontend.types.especiales.TipoVoid;
 import org.giov.util.Normalizar;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Deque;
-import java.util.HashSet;
-import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 public final class ColeccionContext {
     private final TablaTipos tablaTipos;
@@ -81,10 +70,16 @@ public final class ColeccionContext {
         return TipoNulo.INSTANCIA;
     }
 
+    /**
+     * Busca un tipo normalizando antes el nombre recibido.
+     */
     public Tipo getTipo(String nombre) {
         return tablaTipos.get(Normalizar.tipo(nombre));
     }
 
+    /**
+     * Resuelve un tipo y reporta un error si no está declarado.
+     */
     public Tipo resolverTipo(NodoAST nodo, String nombre) {
         String nombreNormalizado = Normalizar.tipo(nombre);
         Tipo tipo = nombreNormalizado == null ? null : tablaTipos.get(nombreNormalizado);
@@ -125,12 +120,18 @@ public final class ColeccionContext {
 
     // Información asociada a nodos y scopes
 
+    /**
+     * Asocia al nodo el tipo inferido durante el análisis semántico.
+     */
     public void registrarTipo(NodoAST nodo, Tipo tipo) {
         if (nodo != null && tipo != null) {
             tiposNodos.put(nodo, tipo);
         }
     }
 
+    /**
+     * Devuelve el tipo inferido para el nodo, o {@code null} si no se registró.
+     */
     public Tipo getTipo(NodoAST nodo) {
         return tiposNodos.get(nodo);
     }

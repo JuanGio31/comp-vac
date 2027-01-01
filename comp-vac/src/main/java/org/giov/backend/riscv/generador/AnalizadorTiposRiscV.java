@@ -28,6 +28,7 @@ final class AnalizadorTiposRiscV {
     private final Map<String, Map<Integer, String>> parametros = new LinkedHashMap<>();
     private final Map<String, String> retornosFuncion = new LinkedHashMap<>();
     private final Map<String, String> retornosConocidos = new LinkedHashMap<>();
+    private final Map<String, Simbolo> simbolosFunciones = new LinkedHashMap<>();
     private final Map<String, String> etiquetasFuncion = new LinkedHashMap<>();
     private final Map<String, String> temporalesMain = new LinkedHashMap<>();
     private final Map<String, Integer> offsetsCampos = new LinkedHashMap<>();
@@ -37,6 +38,7 @@ final class AnalizadorTiposRiscV {
         this.contexto = contexto;
         recolectarFirmas();
         recolectarTiposContexto();
+        asignarTiposParametros();
         analizarTipos();
         recolectarOffsetsCampos();
         recolectarTemporalesMain();
@@ -50,6 +52,7 @@ final class AnalizadorTiposRiscV {
         return temporalesMain;
     }
 
+    /** Devuelve el tipo inferido de un operando TAC. */
     String tipoDe(String operando) {
         if (operando == null) return null;
         String tipo = tipos.get(operando);
@@ -69,6 +72,7 @@ final class AnalizadorTiposRiscV {
         return tiposVariablesFuente.get(operando);
     }
 
+    /** Asocia una llamada TAC con su etiqueta de función más cercana. */
     String resolverFuncion(String nombre) {
         if (nombre == null) return "funcion";
         if (etiquetasFuncion.containsKey(nombre)) return nombre;
@@ -79,6 +83,9 @@ final class AnalizadorTiposRiscV {
                 .findFirst().orElse(nombre);
     }
 
+    /**
+     * Devuelve el desplazamiento del campo dentro de un tipo compuesto.
+     */
     int offsetCampo(String tipo, String campo) {
         if (tipo == null || campo == null) return 0;
         Integer offset = offsetsCampos.get(tipo + "$" + campo);
@@ -88,6 +95,9 @@ final class AnalizadorTiposRiscV {
         return 0;
     }
 
+    /**
+     * Devuelve cuántas celdas ocupa un tipo compuesto en memoria.
+     */
     int tamanoTipoCompuesto(String nombreTipo) {
         if (contexto == null || nombreTipo == null) return 1;
         Tipo tipo = contexto.tablaTipos().get(nombreTipo);
@@ -98,45 +108,75 @@ final class AnalizadorTiposRiscV {
         return 1;
     }
 
+    /**
+     * Unifica los alias de tipos usados por el generador RISC-V.
+     */
     static String normalizarTipo(String tipo) {
         if ("float".equals(tipo)) return "double";
         return tipo;
     }
 
+    /**
+     * Indica si el tipo se maneja como entero en RISC-V.
+     */
     static boolean esTipoEntero(String tipo) {
         return "int".equals(tipo) || "char".equals(tipo) || "bool".equals(tipo);
     }
 
+    /**
+     * Indica si la función corresponde al punto de entrada del programa.
+     */
     static boolean esMain(String funcion) {
         return funcion != null && ("main".equals(funcion) || funcion.startsWith("main_"));
     }
 
+    /**
+     * Indica si el código pertenece a la función principal.
+     */
     static boolean esFuncionPrincipal(String funcion) {
         return funcion == null || esMain(funcion);
     }
 
+    /**
+     * Indica si el operando es un literal de cadena entre comillas dobles.
+     */
     static boolean esLiteralCadena(String operando) {
         return operando != null && operando.length() >= 2
                 && operando.startsWith("\"") && operando.endsWith("\"");
     }
 
+    /**
+     * Indica si el operando es un literal de carácter entre comillas simples.
+     */
     static boolean esLiteralCaracter(String operando) {
         return operando != null && operando.length() >= 2
                 && operando.startsWith("'") && operando.endsWith("'");
     }
 
+    /**
+     * Construye la etiqueta de ensamblador para una función.
+     */
     static String nombreEtiquetaFuncion(String funcion) {
         return "fn_" + sanearEtiqueta(funcion == null ? "funcion" : funcion);
     }
 
+    /**
+     * Construye la etiqueta de ensamblador para el final de una función.
+     */
     static String etiquetaFinFuncion(String funcion) {
         return "__fin_" + sanearEtiqueta(funcion == null ? "funcion" : funcion);
     }
 
+    /**
+     * Construye una etiqueta de salto válida para ensamblador.
+     */
     static String nombreEtiqueta(String etiqueta) {
         return sanearEtiqueta(etiqueta == null ? "etiqueta" : etiqueta);
     }
 
+    /**
+     * Limpia un nombre para que pueda usarse como etiqueta de ensamblador.
+     */
     private static String sanearEtiqueta(String etiqueta) {
         String saneado = etiqueta.replace("::", "_").replace('$', '_')
                 .replaceAll("[^A-Za-z0-9_]", "_");
@@ -144,6 +184,7 @@ final class AnalizadorTiposRiscV {
         return saneado;
     }
 
+    /** Recolecta funciones y parámetros declarados en las cuádruplas. */
     private void recolectarFirmas() {
         String funcion = null;
         for (Cuadrupla cuadrupla : cuadruplas) {
@@ -161,25 +202,61 @@ final class AnalizadorTiposRiscV {
         }
     }
 
+    /** Recorre los ámbitos semánticos para precargar tipos conocidos. */
     private void recolectarTiposContexto() {
         if (contexto == null || contexto.tablaSimbolos().getScopeGlobal() == null) return;
         recolectarTiposContexto(contexto.tablaSimbolos().getScopeGlobal());
     }
 
+    /** Registra variables, funciones y retornos de un ámbito y sus hijos. */
     private void recolectarTiposContexto(Scope scope) {
         for (String nombre : scope.simbolos().keySet()) {
             for (Simbolo simbolo : scope.todos(nombre)) {
-                if (simbolo.getTipo() == null) continue;
-                String tipo = normalizarTipo(simbolo.getTipo().getNombre());
-                tiposVariablesFuente.putIfAbsent(simbolo.getNombre(), tipo);
                 if (simbolo.esFuncion()) {
-                    retornosConocidos.putIfAbsent(firmaFuncion(simbolo), tipo);
+                    String firma = firmaFuncion(simbolo);
+                    simbolosFunciones.putIfAbsent(firma, simbolo);
+                    if (simbolo.getTipo() != null) {
+                        retornosConocidos.putIfAbsent(firma, nombreTipo(simbolo.getTipo()));
+                    }
                 }
+                if (simbolo.getTipo() == null) continue;
+                String tipo = nombreTipo(simbolo.getTipo());
+                tiposVariablesFuente.putIfAbsent(simbolo.getNombre(), tipo);
             }
         }
         for (Scope hijo : scope.hijos()) recolectarTiposContexto(hijo);
     }
 
+    /**
+     * Asigna a cada parámetro TAC el tipo declarado en su símbolo semántico.
+     */
+    private void asignarTiposParametros() {
+        for (Map.Entry<String, Map<Integer, String>> entrada : parametros.entrySet()) {
+            String funcion = entrada.getKey();
+            Simbolo simbolo = simbolosFunciones.get(funcion);
+            boolean esMiembro = funcion.contains("::")
+                    || (simbolo != null && simbolo.getClaseDeclarante() != null);
+            for (Map.Entry<Integer, String> parametro : entrada.getValue().entrySet()) {
+                int indice = parametro.getKey();
+                String variable = parametro.getValue();
+                if (esMiembro && indice == 0) {
+                    String tipoClase = simbolo != null && simbolo.getClaseDeclarante() != null
+                            ? simbolo.getClaseDeclarante()
+                            : funcion.substring(0, funcion.indexOf("::"));
+                    fijarTipo(variable, tipoClase);
+                    continue;
+                }
+                if (simbolo == null) continue;
+                int indiceExplicito = esMiembro ? indice - 1 : indice;
+                List<Tipo> tiposParametros = simbolo.getTiposParametros();
+                if (indiceExplicito < 0 || indiceExplicito >= tiposParametros.size()) continue;
+                Tipo tipo = tiposParametros.get(indiceExplicito);
+                if (tipo != null) fijarTipo(variable, nombreTipo(tipo));
+            }
+        }
+    }
+
+    /** Propaga tipos por las cuádruplas hasta que no hay cambios. */
     private void analizarTipos() {
         for (int iteracion = 0; iteracion < 16; iteracion++) {
             boolean cambio = false;
@@ -251,10 +328,12 @@ final class AnalizadorTiposRiscV {
         }
     }
 
+    /** Copia el tipo de origen al destino si ambos existen. */
     private boolean propagarTipo(String destino, String origen) {
-        return destino != null && origen != null && fijarTipo(destino, origen);
+        return origen != null && fijarTipo(destino, origen);
     }
 
+    /** Registra un tipo para un operando si aún no estaba definido. */
     private boolean fijarTipo(String operando, String tipo) {
         if (operando == null || tipo == null || "null".equals(tipo)) return false;
         String actual = tipos.get(operando);
@@ -263,6 +342,7 @@ final class AnalizadorTiposRiscV {
         return true;
     }
 
+    /** Calcula el desplazamiento de cada campo dentro de los tipos compuestos. */
     private void recolectarOffsetsCampos() {
         if (contexto == null) return;
         for (var filaTipo : contexto.tablaTipos().aFilaDeTabla()) {
@@ -276,6 +356,7 @@ final class AnalizadorTiposRiscV {
         }
     }
 
+    /** Identifica los temporales del programa principal para darles almacenamiento global. */
     private void recolectarTemporalesMain() {
         String funcion = null;
         for (Cuadrupla cuadrupla : cuadruplas) {
@@ -294,6 +375,7 @@ final class AnalizadorTiposRiscV {
         }
     }
 
+    /** Asigna un nombre global a cada temporal encontrado en un operando. */
     private void registrarTemporalMain(String operando) {
         if (operando == null) return;
         Matcher matcher = TEMPORAL_EN_OPERANDO.matcher(operando);
@@ -303,6 +385,9 @@ final class AnalizadorTiposRiscV {
         }
     }
 
+    /**
+     * Busca el tipo de un campo dentro de un tipo compuesto.
+     */
     private String tipoCampo(String tipo, String campo) {
         if (contexto == null || tipo == null || campo == null) return null;
         Tipo encontrado = contexto.tablaTipos().get(tipo);
@@ -311,11 +396,23 @@ final class AnalizadorTiposRiscV {
         }
         if (encontrado instanceof TipoCompuesto compuesto) {
             Tipo tipoCampo = compuesto.buscarCampo(campo);
-            return tipoCampo == null ? null : tipoCampo.getNombre();
+            return nombreTipo(tipoCampo);
         }
         return null;
     }
 
+    /**
+     * Devuelve el nombre canónico de un tipo, usando el paquete para las clases.
+     */
+    private static String nombreTipo(Tipo tipo) {
+        if (tipo == null) return null;
+        String nombre = tipo instanceof Clase clase ? clase.getIdentificador() : tipo.getNombre();
+        return normalizarTipo(nombre);
+    }
+
+    /**
+     * Construye la firma de una función a partir del símbolo semántico.
+     */
     private String firmaFuncion(Simbolo simbolo) {
         String firma = simbolo.getNombre();
         if (!simbolo.getTiposParametros().isEmpty()) {
@@ -334,6 +431,7 @@ final class AnalizadorTiposRiscV {
                 ? firma : simbolo.getClaseDeclarante() + "::" + firma;
     }
 
+    /** Convierte un operando numérico a entero, usando 0 si no es válido. */
     private static int parseInt(String valor) {
         try {
             return Integer.parseInt(valor == null ? "0" : valor.trim());

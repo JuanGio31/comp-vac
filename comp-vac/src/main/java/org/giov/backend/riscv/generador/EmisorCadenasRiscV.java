@@ -23,15 +23,18 @@ final class EmisorCadenasRiscV {
         this.generadorEtiquetas = generadorEtiquetas;
     }
 
+    /** Configura el cuerpo de salida y si se usará formato numérico. */
     void configurar(StringBuilder cuerpo, boolean usaFormatoNumero) {
         this.cuerpo = cuerpo;
         this.usaFormatoNumero = usaFormatoNumero;
     }
 
+    /** Cambia el buffer donde se emiten las instrucciones. */
     void setCuerpo(StringBuilder cuerpo) {
         this.cuerpo = cuerpo;
     }
 
+    /** Copia un literal de cadena al heap y guarda su puntero. */
     void materializarCadena(String literal, String destino) {
         cuerpo.append("    fcvt.s.w ").append(destino).append(", s1\n");
         for (byte caracter : decodificar(literal).getBytes(StandardCharsets.UTF_8)) {
@@ -44,6 +47,7 @@ final class EmisorCadenasRiscV {
         cuerpo.append("    addi s1, s1, 1\n");
     }
 
+    /** Imprime una cadena almacenada en el heap. */
     void emitirPrintHeap(String punteroFloat, int id) {
         String inicio = "__print_heap_inicio_" + id;
         String fin = "__print_heap_fin_" + id;
@@ -57,8 +61,9 @@ final class EmisorCadenasRiscV {
                 .append(fin).append(":\n");
     }
 
+    /** Concatena dos operandos y guarda el resultado en el heap. */
     void emitirConcat(String izquierda, String derecha, String resultado) {
-        // Save the start pointer on sp so aliasing resultado with izquierda/derecha cannot clobber inputs.
+        // Guarda el puntero inicial en la pila para no perderlo si resultado aliasa una entrada.
         memoria.ajustarSp(-16);
         cuerpo.append("    fcvt.s.w ft0, s1\n")
                 .append("    fsw ft0, 0(sp)\n");
@@ -71,6 +76,7 @@ final class EmisorCadenasRiscV {
         memoria.ajustarSp(16);
     }
 
+    /** Compara dos cadenas del heap y guarda el booleano resultante. */
     void emitirIgualdadCadenas(String op, String resultado, String a1, String a2) {
         memoria.cargarOperando(a1, "ft0");
         memoria.cargarOperando(a2, "ft1");
@@ -96,6 +102,7 @@ final class EmisorCadenasRiscV {
         memoria.guardarDestino(resultado, "ft2");
     }
 
+    /** Añade la rutina auxiliar que convierte números a texto en el heap. */
     void emitirRutinaFormatoNumero(StringBuilder ensamblador) {
         if (!usaFormatoNumero) return;
         ensamblador.append("\n__append_float_string:\n")
@@ -139,11 +146,13 @@ final class EmisorCadenasRiscV {
                 .append("__append_float_done:\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n");
     }
 
+    /** Devuelve el código Unicode del carácter contenido en un literal. */
     static int codigoCaracter(String literal) {
         String valor = decodificar(literal);
         return valor.isEmpty() ? 0 : valor.codePointAt(0);
     }
 
+    /** Añade al heap el contenido de un operando de tipo texto. */
     private void emitirAnexarCadena(String operando) {
         if (AnalizadorTiposRiscV.esLiteralCadena(operando)) {
             byte[] bytes = decodificar(operando).getBytes(StandardCharsets.UTF_8);
@@ -183,6 +192,7 @@ final class EmisorCadenasRiscV {
         emitirFormatoNumero(operando);
     }
 
+    /** Convierte un número a texto y lo añade al heap. */
     private void emitirFormatoNumero(String operando) {
         memoria.cargarOperando(operando, "ft5");
         cuerpo.append("    fmv.s fa0, ft5\n")
@@ -191,6 +201,7 @@ final class EmisorCadenasRiscV {
                 .append("    lw ra, 12(sp)\n    addi sp, sp, 16\n");
     }
 
+    /** Quita las comillas y procesa las secuencias de escape de un literal. */
     private static String decodificar(String literal) {
         String contenido = literal.substring(1, literal.length() - 1);
         StringBuilder salida = new StringBuilder();

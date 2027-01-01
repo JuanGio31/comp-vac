@@ -44,7 +44,8 @@ public class GeneradorC {
         this.funciones = new FuncionesC(contexto);
         this.analizadorTipos = new AnalizadorTiposC(
                 this.cuadruplas, funciones.simbolos(), funciones.retornosConocidos(),
-                funciones::resolver, tiposCompuestos::buscarCampo);
+                funciones::resolver, tiposCompuestos::buscarCampo,
+                tiposCompuestos::normalizarTipo, tiposCompuestos::esAsignable);
         EmisorCadenasC emisorCadenas = new EmisorCadenasC(
                 () -> cuerpo, this::nuevoTemporal, () -> ++siguienteEtiquetaAux,
                 this::operand, this::tipoDe, this::esCadena, this::escribirDestino,

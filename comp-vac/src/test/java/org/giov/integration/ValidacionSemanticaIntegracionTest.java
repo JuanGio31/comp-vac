@@ -340,6 +340,39 @@ public class ValidacionSemanticaIntegracionTest {
         assertTrue(resultado.errores().toString(), resultado.errores().isEmpty());
     }
 
+    @Test
+    public void permiteLlamarMetodoHeredadoDesdeSubclasesHermanas() throws Exception {
+        Path raiz = crearProyecto("import app.Hija.z;\nimport app.Otra.z;\nMAIOR> FINIS;\n");
+        escribir(raiz, "lib/Base.z", """
+                package lib;
+                public class Base {
+                    public String valor;
+                    public Base() {}
+                    public void guardar(String nuevo) { valor = nuevo; }
+                }
+                """);
+        escribir(raiz, "app/Hija.z", """
+                package app;
+                import lib.Base.z;
+                public class Hija extends Base {
+                    public Hija() {}
+                    public void escribir() { guardar("hija"); }
+                }
+                """);
+        escribir(raiz, "app/Otra.z", """
+                package app;
+                import lib.Base.z;
+                public class Otra extends Base {
+                    public Otra() {}
+                    public void escribir() { guardar("otra"); }
+                }
+                """);
+
+        ResultadoAnalisis resultado = analizar(raiz);
+
+        assertTrue(resultado.errores().toString(), resultado.errores().isEmpty());
+    }
+
     private ResultadoAnalisis analizar(String fuentePig) throws Exception {
         return analizar(crearProyecto(fuentePig));
     }
