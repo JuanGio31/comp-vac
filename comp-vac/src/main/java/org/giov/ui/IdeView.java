@@ -6,7 +6,6 @@ import org.giov.api.IdeContext;
 import org.giov.app.Controlador;
 import org.giov.app.ResultadoAnalisis;
 import org.giov.components.BottomDockPanel;
-import org.giov.components.FileTreePanel;
 import org.giov.components.StatusBar;
 import org.giov.layout.IdeLayoutBuilder;
 import org.giov.ui.components.*;
@@ -41,7 +40,7 @@ public class IdeView {
     private final Controlador controlador;
     private final IdeContext context = new IdeContext();
     private final EditorTabbedPane editores;
-    private final FileTreePanel explorador;
+    private final ExploradorArchivosPanel explorador;
     private final TablaTiposPanel panelTipos = new TablaTiposPanel();
     private final TablaSimbolosPanel panelSimbolos = new TablaSimbolosPanel();
     private final TablaCuadruplasPanel panelCuadruplas = new TablaCuadruplasPanel();
@@ -77,7 +76,7 @@ public class IdeView {
             SwingUtilities.invokeLater(() -> instalarResaltado(editor));
         });
 
-        explorador = new FileTreePanel(context);
+        explorador = new ExploradorArchivosPanel(context);
         instalarIconosArchivos(explorador);
         explorador.setRoot(raizProyecto);
         explorador.collapseAll();
@@ -539,7 +538,14 @@ public class IdeView {
     }
 
     public void abrir(Path archivo) {
-        context.fileOpened(archivo);
+        if (archivo == null) return;
+        if (Files.isDirectory(archivo)) {
+            raizProyecto = archivo.toAbsolutePath().normalize();
+            explorador.setRoot(raizProyecto);
+            context.statusChanged("Explorador: " + raizProyecto);
+        } else {
+            context.fileOpened(archivo);
+        }
     }
 
     private Path rutaParaAnalizar() {
