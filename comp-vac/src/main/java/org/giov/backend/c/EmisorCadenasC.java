@@ -53,7 +53,7 @@ final class EmisorCadenasC {
         StringBuilder salidaC = cuerpo.get();
         salidaC.append("    ").append(i1).append(" = ").append(p1).append(";\n");
         salidaC.append("    ").append(i2).append(" = ").append(p2).append(";\n");
-        salidaC.append("    ").append(salida).append(" = ").append(negar ? 1 : 0).append(";\n");
+        salidaC.append("    ").append(salida).append(" = ").append(negar ? 0 : 1).append(";\n");
         salidaC.append("    ").append(inicio).append(":;\n");
         salidaC.append("    ").append(c1).append(" = heap[(int)").append(i1).append("];\n");
         salidaC.append("    ").append(c2).append(" = heap[(int)").append(i2).append("];\n");
@@ -64,7 +64,7 @@ final class EmisorCadenasC {
         salidaC.append("    ").append(i2).append(" = ").append(i2).append(" + 1;\n");
         salidaC.append("    goto ").append(inicio).append(";\n");
         salidaC.append("    ").append(diferente).append(":;\n");
-        salidaC.append("    ").append(salida).append(" = ").append(negar ? 0 : 1).append(";\n");
+        salidaC.append("    ").append(salida).append(" = ").append(negar ? 1 : 0).append(";\n");
         salidaC.append("    ").append(fin).append(":;\n");
         escribirDestino.accept(resultado, salida);
     }
@@ -100,6 +100,7 @@ final class EmisorCadenasC {
     }
 
     String operandoComoCadena(String valor) {
+        if ("null".equals(valor)) return operand.apply(valor);
         if (LiteralesC.esCadenaLiteral(valor)) return materializarCadena(valor);
         String tipo = tipoDe.apply(valor);
         if (LiteralesC.esCaracterLiteral(valor) || "char".equals(tipo)) {

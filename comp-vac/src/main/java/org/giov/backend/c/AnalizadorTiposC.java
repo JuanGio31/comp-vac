@@ -15,6 +15,7 @@ final class AnalizadorTiposC {
     private final List<Cuadrupla> cuadruplas;
     private final Map<String, Simbolo> simbolosFunciones;
     private final Map<String, Tipo> retornosConocidos;
+    private final Map<String, String> tiposVariablesFuente;
     private final BiFunction<String, Integer, String> resolverFuncion;
     private final BiFunction<String, String, Tipo> buscarCampo;
     private final UnaryOperator<String> normalizarTipo;
@@ -29,6 +30,7 @@ final class AnalizadorTiposC {
     AnalizadorTiposC(List<Cuadrupla> cuadruplas,
                      Map<String, Simbolo> simbolosFunciones,
                      Map<String, Tipo> retornosConocidos,
+                     Map<String, String> tiposVariablesFuente,
                      BiFunction<String, Integer, String> resolverFuncion,
                      BiFunction<String, String, Tipo> buscarCampo,
                      UnaryOperator<String> normalizarTipo,
@@ -36,6 +38,7 @@ final class AnalizadorTiposC {
         this.cuadruplas = cuadruplas;
         this.simbolosFunciones = simbolosFunciones;
         this.retornosConocidos = retornosConocidos;
+        this.tiposVariablesFuente = tiposVariablesFuente;
         this.resolverFuncion = resolverFuncion;
         this.buscarCampo = buscarCampo;
         this.normalizarTipo = normalizarTipo;
@@ -238,7 +241,8 @@ final class AnalizadorTiposC {
     private boolean fijarTipoBase(String destino, String tipo) {
         if (destino == null || tipo == null) return false;
         String normalizado = normalizarTipo.apply(tipo);
-        if ("?".equals(normalizado) || esAccesoArreglo(destino) || destino.startsWith("*")) {
+        if ("?".equals(normalizado) || "null".equals(normalizado)
+                || esAccesoArreglo(destino) || destino.startsWith("*")) {
             return false;
         }
         String existente = tipoBase.get(destino);
@@ -295,7 +299,18 @@ final class AnalizadorTiposC {
             String elemento = tipoElementoArreglo.get(base);
             return elemento == null || "?".equals(elemento) ? null : elemento;
         }
-        return tipoBase.get(operando);
+        String tipo = tipoBase.get(operando);
+        if (tipo != null) return tipo;
+        if (tiposVariablesFuente != null) {
+            String[] partes = operando.split("\\$");
+            if (partes.length >= 2) {
+                String nombre = partes[partes.length - 2];
+                tipo = tiposVariablesFuente.get(nombre);
+                if (tipo != null) return tipo;
+            }
+            return tiposVariablesFuente.get(operando);
+        }
+        return null;
     }
 
     private String elementoDeArregloOperando(String operando) {

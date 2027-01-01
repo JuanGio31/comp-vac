@@ -19,6 +19,7 @@ final class FuncionesC {
     private final ColeccionContext contexto;
     private final Map<String, Simbolo> simbolos = new HashMap<>();
     private final Map<String, Tipo> retornosConocidos = new HashMap<>();
+    private final Map<String, String> tiposVariables = new LinkedHashMap<>();
     private final Map<String, String> nombres = new LinkedHashMap<>();
     private final Set<String> etiquetas = new LinkedHashSet<>();
 
@@ -35,6 +36,10 @@ final class FuncionesC {
 
     Map<String, Tipo> retornosConocidos() {
         return retornosConocidos;
+    }
+
+    Map<String, String> tiposVariables() {
+        return tiposVariables;
     }
 
     Map<String, String> nombres() {
@@ -99,7 +104,12 @@ final class FuncionesC {
         if (scope == null) return;
         for (String nombre : scope.simbolos().keySet()) {
             for (Simbolo simbolo : scope.todos(nombre)) {
-                if (!simbolo.esFuncion()) continue;
+                if (!simbolo.esFuncion()) {
+                    if (simbolo.getTipo() != null && !simbolo.getTipo().esError()) {
+                        tiposVariables.putIfAbsent(simbolo.getNombre(), simbolo.getTipo().getNombre());
+                    }
+                    continue;
+                }
                 String etiqueta = etiquetaSimbolo(simbolo);
                 simbolos.putIfAbsent(etiqueta, simbolo);
                 Tipo tipo = simbolo.getTipo();

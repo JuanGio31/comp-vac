@@ -44,7 +44,7 @@ public class GeneradorC {
         this.funciones = new FuncionesC(contexto);
         this.analizadorTipos = new AnalizadorTiposC(
                 this.cuadruplas, funciones.simbolos(), funciones.retornosConocidos(),
-                funciones::resolver, tiposCompuestos::buscarCampo,
+                funciones.tiposVariables(), funciones::resolver, tiposCompuestos::buscarCampo,
                 tiposCompuestos::normalizarTipo, tiposCompuestos::esAsignable);
         EmisorCadenasC emisorCadenas = new EmisorCadenasC(
                 () -> cuerpo, this::nuevoTemporal, () -> ++siguienteEtiquetaAux,
@@ -119,7 +119,7 @@ public class GeneradorC {
                 usaScanInt, usaScanFloat, usaScanChar, usaScanTexto, usaBufferNumero);
         sb.append("int main() {\n");
         sb.append("    P = 0;\n");
-        sb.append("    H = 0;\n");
+        sb.append("    H = 1;\n");
         sb.append(main);
         sb.append("    goto FIN;\n");
         for (StringBuilder funcion : cuerposFunciones.values()) sb.append(funcion);

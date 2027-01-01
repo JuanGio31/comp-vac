@@ -69,6 +69,21 @@ public class GeneradorRiscVTest {
     }
 
     @Test
+    public void representaNullComoReferenciaVaciaEnCadenas() {
+        List<Cuadrupla> cuadruplas = List.of(
+                new Cuadrupla("concat", "null", "\"hola\"", "t1"),
+                new Cuadrupla("==", "t1", "null", "t2"),
+                new Cuadrupla("!=", "t1", "null", "t3")
+        );
+
+        String ensamblador = new GeneradorRiscV(cuadruplas).traducir();
+
+        assertTrue(ensamblador.contains("li s1, 1"));
+        assertTrue(ensamblador.contains("fmv.w.x ft1, zero"));
+        assertTrue(ensamblador.contains("__igual_cadena_"));
+    }
+
+    @Test
     public void usaElTipoDeRetornoSemanticoAlConcatenarUnaLlamada() {
         TablaTipos tablaTipos = new TablaTipos();
         ColeccionContext contexto = new ColeccionContext(

@@ -3,6 +3,7 @@ package org.giov.frontend.types.primitivos;
 import org.giov.frontend.types.CategoriaTipo;
 import org.giov.frontend.types.TablaTipos;
 import org.giov.frontend.types.Tipo;
+import org.giov.frontend.types.especiales.TipoNulo;
 
 public class Primitivo extends Tipo {
     private final int bytes;
@@ -37,6 +38,7 @@ public class Primitivo extends Tipo {
         if (origen == null) return false;
         if (esError() || origen.esError()) return true;
         if (this == origen) return true;
+        if (origen instanceof TipoNulo) return "String".equals(nombre);
         if (origen instanceof Primitivo primitivo) {
             if (esNumerico() && primitivo.esNumerico()) {
                 return rangoNumerico() >= primitivo.rangoNumerico();

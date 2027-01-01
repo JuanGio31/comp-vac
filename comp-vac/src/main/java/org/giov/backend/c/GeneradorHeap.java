@@ -17,7 +17,8 @@ public class GeneradorHeap {
 
     GeneradorHeap(List<Cuadrupla> cuadruplas, TiposCompuestosC tiposCompuestos) {
         this.tiposCompuestos = tiposCompuestos;
-        int h = 0;
+        // La celda 0 queda reservada para representar null.
+        int h = 1;
         for (Cuadrupla c : cuadruplas) {
             if ("new_array_init".equals(c.op()) || "new_array".equals(c.op())) {
                 Block b = new Block();

@@ -67,7 +67,7 @@ public final class GeneradorRiscV {
         ensamblador.append(datos);
         ensamblador.append("\n.text\n.globl main\nmain:\n")
                 .append("    li s0, 0\n")
-                .append("    li s1, 0\n")
+                .append("    li s1, 1\n")
                 .append("    j __programa_principal\n");
         for (StringBuilder funcion : funciones.values()) ensamblador.append(funcion);
         ensamblador.append("__programa_principal:\n").append(principal)

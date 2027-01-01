@@ -154,6 +154,7 @@ final class EmisorCadenasRiscV {
 
     /** Añade al heap el contenido de un operando de tipo texto. */
     private void emitirAnexarCadena(String operando) {
+        if ("null".equals(operando)) return;
         if (AnalizadorTiposRiscV.esLiteralCadena(operando)) {
             byte[] bytes = decodificar(operando).getBytes(StandardCharsets.UTF_8);
             for (byte caracter : bytes) {
